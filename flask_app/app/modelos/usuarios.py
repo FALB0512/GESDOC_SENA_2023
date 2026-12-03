@@ -56,3 +56,52 @@ def listar_activos():
 
 def listar_todos():
     return get_db().execute("SELECT * FROM usuario ORDER BY username").fetchall()
+
+
+def actualizar(usuario_id, nombre="", apellido="", correo="", perfil=RADICADOR, clave=None):
+    """Edita datos y perfil. El nombre de usuario no cambia; la clave solo si se indica."""
+    if perfil not in PERFILES:
+        raise ValueError("El perfil seleccionado no es válido.")
+    db = get_db()
+    if clave:
+        db.execute(
+            "UPDATE usuario SET nombre = ?, apellido = ?, correo = ?, perfil = ?, password_hash = ? "
+            "WHERE id = ?",
+            (nombre, apellido, correo, perfil, generate_password_hash(clave), usuario_id),
+        )
+    else:
+        db.execute(
+            "UPDATE usuario SET nombre = ?, apellido = ?, correo = ?, perfil = ? WHERE id = ?",
+            (nombre, apellido, correo, perfil, usuario_id),
+        )
+    db.commit()
+
+
+def cambiar_activo(usuario_id, activo):
+    db = get_db()
+    db.execute("UPDATE usuario SET activo = ? WHERE id = ?", (1 if activo else 0, usuario_id))
+    db.commit()
+
+
+def eliminar(usuario_id):
+    db = get_db()
+    db.execute("DELETE FROM usuario WHERE id = ?", (usuario_id,))
+    db.commit()
+
+
+def movimientos_asociados(usuario_id):
+    """Documentos y movimientos vinculados al usuario. Si existen, no se puede eliminar."""
+    db = get_db()
+    consultas = (
+        "SELECT COUNT(*) FROM documento_recibido WHERE destinatario_id = :id OR radicado_por_id = :id",
+        "SELECT COUNT(*) FROM documento_enviado WHERE remitente_id = :id",
+        "SELECT COUNT(*) FROM otros_radicados WHERE funcionario_destino_id = :id OR radicado_por_id = :id",
+        "SELECT COUNT(*) FROM movimiento WHERE usuario_id = :id",
+    )
+    return sum(db.execute(sql, {"id": usuario_id}).fetchone()[0] for sql in consultas)
+
+
+def administradores_activos():
+    return get_db().execute(
+        "SELECT COUNT(*) FROM usuario WHERE perfil = ? AND activo = 1", (ADMINISTRADOR,)
+    ).fetchone()[0]

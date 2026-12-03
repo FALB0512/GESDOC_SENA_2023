@@ -1,4 +1,11 @@
 {% extends "base.html" %}
+{% macro selector_perfil(actual, error, id_campo) -%}
+<select class="form-select {{ 'is-invalid' if error }}" id="{{ id_campo }}" name="perfil">
+  <option value="radicador" {% if actual == 'radicador' %}selected{% endif %}>Radicador</option>
+  <option value="administrador" {% if actual == 'administrador' %}selected{% endif %}>Administrador</option>
+  <option value="auditor" {% if actual == 'auditor' %}selected{% endif %}>Auditor (solo consulta)</option>
+</select>
+{%- endmacro %}
 {% block contenido %}
 <div class="d-flex justify-content-between align-items-center mb-3">
   <h1 class="h3 mb-0">Usuarios</h1>
@@ -7,15 +14,40 @@
 <div class="card shadow-sm">
   <div class="table-responsive">
     <table class="table align-middle mb-0">
-      <thead class="table-light"><tr><th>Usuario</th><th>Nombre</th><th>Correo</th><th>Perfil</th></tr></thead>
+      <thead class="table-light"><tr><th>Usuario</th><th>Nombre</th><th>Correo</th><th>Perfil</th><th>Estado</th><th class="text-end">Acciones</th></tr></thead>
       <tbody>
         {% for fila in filas %}
         <tr>
           <td class="fw-semibold">{{ fila['username'] }}</td>
           <td>{{ (fila['nombre'] ~ ' ' ~ fila['apellido'])|trim }}</td>
           <td>{{ fila['correo'] }}</td>
-          <td><span class="badge {{ {'administrador': 'bg-success', 'auditor': 'bg-info text-dark'}.get(fila['perfil'], 'bg-secondary') }}">{{ fila['perfil']|capitalize }}</span>
-              {% if not fila['activo'] %}<span class="badge bg-secondary">Inactivo</span>{% endif %}</td>
+          <td><span class="badge {{ {'administrador': 'bg-success', 'auditor': 'bg-info text-dark'}.get(fila['perfil'], 'bg-secondary') }}">{{ fila['perfil']|capitalize }}</span></td>
+          <td>{% if fila['activo'] %}<span class="badge bg-success-subtle text-success-emphasis">Activo</span>{% else %}<span class="badge bg-secondary">Inactivo</span>{% endif %}</td>
+          <td class="text-end">
+            <div class="d-flex justify-content-end gap-2">
+              <button type="button" class="btn btn-sm btn-outline-success" data-bs-toggle="modal" data-bs-target="#modal-editar-{{ fila['id'] }}">
+                <i class="bi bi-pencil me-1"></i>Editar
+              </button>
+              {% if fila['id'] == yo %}
+              <span class="small text-muted align-self-center">Usted</span>
+              {% else %}
+              <form method="post" class="m-0">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="accion" value="{{ 'inactivar' if fila['activo'] else 'activar' }}">
+                <input type="hidden" name="id" value="{{ fila['id'] }}">
+                <button class="btn btn-sm {{ 'btn-outline-secondary' if fila['activo'] else 'btn-outline-success' }}" type="submit">
+                  <i class="bi {{ 'bi-person-x' if fila['activo'] else 'bi-person-check' }} me-1"></i>{{ 'Inactivar' if fila['activo'] else 'Activar' }}
+                </button>
+              </form>
+              <form method="post" class="m-0" onsubmit='return confirm({{ ("¿Eliminar al usuario " ~ fila["username"] ~ "? Esta acción no se puede deshacer.")|tojson }});'>
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="accion" value="eliminar">
+                <input type="hidden" name="id" value="{{ fila['id'] }}">
+                <button class="btn btn-sm btn-outline-danger" type="submit"><i class="bi bi-trash me-1"></i>Eliminar</button>
+              </form>
+              {% endif %}
+            </div>
+          </td>
         </tr>
         {% endfor %}
       </tbody>
@@ -23,6 +55,65 @@
   </div>
 </div>
 
+{% for fila in filas %}
+{% set ed = edicion if (edicion and edicion['id'] == fila['id']) else None %}
+{% set ve = ed['valores'] if ed else fila %}
+{% set ee = ed['errores'] if ed else {} %}
+<div class="modal fade" id="modal-editar-{{ fila['id'] }}" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-lg">
+    <form method="post" class="modal-content" novalidate>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="accion" value="editar">
+      <input type="hidden" name="id" value="{{ fila['id'] }}">
+      <div class="modal-header">
+        <h2 class="modal-title h5">Editar usuario · {{ fila['username'] }}</h2>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+      </div>
+      <div class="modal-body">
+        <div class="row g-3">
+          <div class="col-md-6">
+            <label class="form-label" for="editar-username-{{ fila['id'] }}">Usuario</label>
+            <input class="form-control" id="editar-username-{{ fila['id'] }}" value="{{ fila['username'] }}" disabled>
+            <div class="form-text">El nombre de usuario no se puede cambiar.</div>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label" for="editar-perfil-{{ fila['id'] }}">Perfil *</label>
+            {{ selector_perfil(ve.get('perfil') if ed else fila['perfil'], ee.get('perfil'), 'editar-perfil-' ~ fila['id']) }}
+            {% if ee.get('perfil') %}<div class="invalid-feedback d-block">{{ ee['perfil'] }}</div>{% endif %}
+          </div>
+          <div class="col-12">
+            <label class="form-label" for="editar-clave-{{ fila['id'] }}">Nueva contraseña</label>
+            <input class="form-control {{ 'is-invalid' if ee.get('clave') }}" id="editar-clave-{{ fila['id'] }}" name="clave" type="password" autocomplete="new-password">
+            {% if ee.get('clave') %}<div class="invalid-feedback d-block">{{ ee['clave'] }}</div>{% else %}<div class="form-text">Déjela vacía para conservar la actual. Mínimo 8 caracteres, con letras y números.</div>{% endif %}
+          </div>
+          <div class="col-md-6">
+            <label class="form-label" for="editar-nombre-{{ fila['id'] }}">Nombre</label>
+            <input class="form-control {{ 'is-invalid' if ee.get('nombre') }}" id="editar-nombre-{{ fila['id'] }}" name="nombre" value="{{ ve['nombre'] or '' }}">
+            {% if ee.get('nombre') %}<div class="invalid-feedback d-block">{{ ee['nombre'] }}</div>{% endif %}
+          </div>
+          <div class="col-md-6">
+            <label class="form-label" for="editar-apellido-{{ fila['id'] }}">Apellido</label>
+            <input class="form-control {{ 'is-invalid' if ee.get('apellido') }}" id="editar-apellido-{{ fila['id'] }}" name="apellido" value="{{ ve['apellido'] or '' }}">
+            {% if ee.get('apellido') %}<div class="invalid-feedback d-block">{{ ee['apellido'] }}</div>{% endif %}
+          </div>
+          <div class="col-12">
+            <label class="form-label" for="editar-correo-{{ fila['id'] }}">Correo</label>
+            <input class="form-control {{ 'is-invalid' if ee.get('correo') }}" id="editar-correo-{{ fila['id'] }}" name="correo" type="email" value="{{ ve['correo'] or '' }}">
+            {% if ee.get('correo') %}<div class="invalid-feedback d-block">{{ ee['correo'] }}</div>{% endif %}
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+        <button type="submit" class="btn btn-success">Guardar cambios</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endfor %}
+
+{% set e_crear = {} if edicion else errores %}
+{% set v = {} if edicion else (valores if valores else {}) %}
 <div class="modal fade" id="modalNuevo" tabindex="-1" aria-labelledby="modalNuevoTitulo" aria-hidden="true">
   <div class="modal-dialog modal-lg">
     <form method="post" class="modal-content" novalidate>
@@ -33,40 +124,35 @@
       </div>
       <div class="modal-body">
         <div class="row g-3">
-          {% set v = valores if valores else {} %}
           <div class="col-md-6">
             <label class="form-label" for="username">Usuario *</label>
-            <input class="form-control {{ 'is-invalid' if errores.get('username') }}" id="username" name="username" value="{{ v.get('username', '') }}" autocomplete="off">
-            {% if errores.get('username') %}<div class="invalid-feedback d-block">{{ errores['username'] }}</div>{% endif %}
+            <input class="form-control {{ 'is-invalid' if e_crear.get('username') }}" id="username" name="username" value="{{ v.get('username', '') }}" autocomplete="off">
+            {% if e_crear.get('username') %}<div class="invalid-feedback d-block">{{ e_crear['username'] }}</div>{% endif %}
           </div>
           <div class="col-md-6">
             <label class="form-label" for="perfil">Perfil *</label>
-            <select class="form-select {{ 'is-invalid' if errores.get('perfil') }}" id="perfil" name="perfil">
-              <option value="radicador" {% if v.get('perfil', 'radicador') == 'radicador' %}selected{% endif %}>Radicador</option>
-              <option value="administrador" {% if v.get('perfil') == 'administrador' %}selected{% endif %}>Administrador</option>
-              <option value="auditor" {% if v.get('perfil') == 'auditor' %}selected{% endif %}>Auditor (solo consulta)</option>
-            </select>
-            {% if errores.get('perfil') %}<div class="invalid-feedback d-block">{{ errores['perfil'] }}</div>{% endif %}
+            {{ selector_perfil(v.get('perfil', 'radicador'), e_crear.get('perfil'), 'perfil') }}
+            {% if e_crear.get('perfil') %}<div class="invalid-feedback d-block">{{ e_crear['perfil'] }}</div>{% endif %}
           </div>
           <div class="col-12">
             <label class="form-label" for="clave">Contraseña *</label>
-            <input class="form-control {{ 'is-invalid' if errores.get('clave') }}" id="clave" name="clave" type="password" autocomplete="new-password">
-            {% if errores.get('clave') %}<div class="invalid-feedback d-block">{{ errores['clave'] }}</div>{% else %}<div class="form-text">Mínimo 8 caracteres, con letras y números.</div>{% endif %}
+            <input class="form-control {{ 'is-invalid' if e_crear.get('clave') }}" id="clave" name="clave" type="password" autocomplete="new-password">
+            {% if e_crear.get('clave') %}<div class="invalid-feedback d-block">{{ e_crear['clave'] }}</div>{% else %}<div class="form-text">Mínimo 8 caracteres, con letras y números.</div>{% endif %}
           </div>
           <div class="col-md-6">
             <label class="form-label" for="nombre">Nombre</label>
-            <input class="form-control {{ 'is-invalid' if errores.get('nombre') }}" id="nombre" name="nombre" value="{{ v.get('nombre', '') }}">
-            {% if errores.get('nombre') %}<div class="invalid-feedback d-block">{{ errores['nombre'] }}</div>{% endif %}
+            <input class="form-control {{ 'is-invalid' if e_crear.get('nombre') }}" id="nombre" name="nombre" value="{{ v.get('nombre', '') }}">
+            {% if e_crear.get('nombre') %}<div class="invalid-feedback d-block">{{ e_crear['nombre'] }}</div>{% endif %}
           </div>
           <div class="col-md-6">
             <label class="form-label" for="apellido">Apellido</label>
-            <input class="form-control {{ 'is-invalid' if errores.get('apellido') }}" id="apellido" name="apellido" value="{{ v.get('apellido', '') }}">
-            {% if errores.get('apellido') %}<div class="invalid-feedback d-block">{{ errores['apellido'] }}</div>{% endif %}
+            <input class="form-control {{ 'is-invalid' if e_crear.get('apellido') }}" id="apellido" name="apellido" value="{{ v.get('apellido', '') }}">
+            {% if e_crear.get('apellido') %}<div class="invalid-feedback d-block">{{ e_crear['apellido'] }}</div>{% endif %}
           </div>
           <div class="col-12">
             <label class="form-label" for="correo">Correo</label>
-            <input class="form-control {{ 'is-invalid' if errores.get('correo') }}" id="correo" name="correo" type="email" value="{{ v.get('correo', '') }}">
-            {% if errores.get('correo') %}<div class="invalid-feedback d-block">{{ errores['correo'] }}</div>{% endif %}
+            <input class="form-control {{ 'is-invalid' if e_crear.get('correo') }}" id="correo" name="correo" type="email" value="{{ v.get('correo', '') }}">
+            {% if e_crear.get('correo') %}<div class="invalid-feedback d-block">{{ e_crear['correo'] }}</div>{% endif %}
           </div>
         </div>
       </div>
@@ -80,6 +166,10 @@
 {% if abrir_modal %}
 <script>document.addEventListener('DOMContentLoaded', function () {
   new bootstrap.Modal(document.getElementById('modalNuevo')).show();
+});</script>
+{% elif edicion %}
+<script>document.addEventListener('DOMContentLoaded', function () {
+  new bootstrap.Modal(document.getElementById('modal-editar-{{ edicion['id'] }}')).show();
 });</script>
 {% endif %}
 {% endblock %}
