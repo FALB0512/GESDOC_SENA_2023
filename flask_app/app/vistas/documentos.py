@@ -1,0 +1,214 @@
+from flask import (Blueprint, abort, current_app, flash, g, redirect, render_template,
+                   request, send_from_directory, url_for)
+
+from ..archivos import guardar_pdf
+from ..auth.seguridad import login_requerido
+from ..modelos import catalogos, documentos as D, usuarios
+
+bp = Blueprint("documentos", __name__, url_prefix="/documentos")
+
+TITULOS = {"recibido": "Documentos recibidos", "enviado": "Documentos enviados",
+           "otros": "Otros radicados"}
+TITULOS_SINGULAR = {"recibido": "documento recibido", "enviado": "documento enviado",
+                    "otros": "otro radicado"}
+COLUMNAS = {
+    "recibido": ["numero_radicado", "fecha_recibido", "nombre_entidad_persona", "asunto", "prioridad"],
+    "enviado": ["numero_radicado", "fecha_radicacion", "nombre_destinatario", "asunto"],
+    "otros": ["numero_radicado", "fecha_recibido", "nombre_remitente", "radicado_origen", "prioridad"],
+}
+FECHA = {"recibido": "fecha_recibido", "enviado": "fecha_radicacion", "otros": "fecha_recibido"}
+ETIQUETAS = {
+    "numero_radicado": "Radicado", "fecha_recibido": "Fecha de recibido",
+    "fecha_radicacion": "Fecha de radicación", "nombre_entidad_persona": "Entidad o persona",
+    "asunto": "Asunto", "nombre_destinatario": "Destinatario", "nombre_remitente": "Remitente",
+    "radicado_origen": "Radicado de origen", "prioridad": "Prioridad",
+}
+PRIORIDADES = [("Alta", "Alta"), ("Media", "Media"), ("Baja", "Baja")]
+OPCIONALES = {"observaciones"}
+
+# (campo, etiqueta, tipo de control). Los catálogos usan 'catalogo:<tabla>'.
+CAMPOS = {
+    "recibido": [
+        ("nombre_entidad_persona", "Entidad o persona", "texto"),
+        ("asunto", "Asunto", "texto"),
+        ("radicado_origen", "Radicado de origen", "texto"),
+        ("contenido", "Contenido", "area"),
+        ("fecha_creacion_documento", "Fecha del documento", "fecha"),
+        ("anexos", "Anexos", "numero"),
+        ("tipo_documento_id", "Tipo de documento", "catalogo:tipo_documento"),
+        ("ciudad_id", "Ciudad", "catalogo:ciudad"),
+        ("dependencia_id", "Dependencia", "catalogo:dependencia"),
+        ("destinatario_id", "Funcionario asignado", "usuario"),
+        ("prioridad", "Prioridad", "prioridad"),
+        ("correo_destinatario", "Correo del funcionario", "correo"),
+        ("archivo_pdf", "Archivo PDF", "pdf"),
+        ("observaciones", "Observaciones", "area"),
+    ],
+    "enviado": [
+        ("dependencia_id", "Dependencia", "catalogo:dependencia"),
+        ("asunto", "Asunto", "texto"),
+        ("anexos", "Anexos", "numero"),
+        ("nombre_destinatario", "Destinatario", "texto"),
+        ("ciudad_id", "Ciudad", "catalogo:ciudad"),
+        ("tipo_documento_id", "Tipo de documento", "catalogo:tipo_documento"),
+        ("archivo_pdf", "Archivo PDF", "pdf"),
+        ("observaciones", "Observaciones", "area"),
+    ],
+    "otros": [
+        ("nombre_remitente", "Remitente", "texto"),
+        ("funcionario_destino_id", "Funcionario destino", "usuario"),
+        ("radicado_origen", "Radicado de origen", "texto"),
+        ("tipo_documento_id", "Tipo de documento", "catalogo:tipo_documento"),
+        ("prioridad", "Prioridad", "prioridad"),
+        ("ciudad_id", "Ciudad", "catalogo:ciudad"),
+        ("anexos", "Anexos", "numero"),
+        ("dependencia_id", "Dependencia", "catalogo:dependencia"),
+        ("archivo_pdf", "Archivo PDF", "pdf"),
+        ("correo_destinatario", "Correo del funcionario", "correo"),
+    ],
+}
+
+
+def _tipo_valido(tipo):
+    if tipo not in D.DOCUMENTOS:
+        abort(404)
+
+
+def _opciones(tipo_control):
+    if tipo_control.startswith("catalogo:"):
+        return [(f["id"], f["nombre"]) for f in catalogos.listar(tipo_control.split(":")[1])]
+    if tipo_control == "usuario":
+        return [(u["id"], f"{u['nombre']} {u['apellido']} ({u['username']})".replace("  ", " ").strip())
+                for u in usuarios.listar_activos()]
+    if tipo_control == "prioridad":
+        return PRIORIDADES
+    return []
+
+
+def _campos_formulario(tipo):
+    return [
+        {"name": nombre, "label": etiqueta, "kind": control,
+         "required": nombre not in OPCIONALES, "options": _opciones(control)}
+        for nombre, etiqueta, control in CAMPOS[tipo]
+    ]
+
+
+def _leer_formulario(tipo):
+    datos = {}
+    for nombre, etiqueta, control in CAMPOS[tipo]:
+        if control == "pdf":
+            datos[nombre] = guardar_pdf(request.files.get(nombre))
+            continue
+        valor = request.form.get(nombre, "").strip()
+        if control == "numero":
+            if valor and not valor.isdigit():
+                raise ValueError(f"{etiqueta} debe ser un número entero.")
+            datos[nombre] = int(valor) if valor else None
+        elif control == "usuario" or control.startswith("catalogo:"):
+            datos[nombre] = int(valor) if valor.isdigit() else None
+        else:
+            datos[nombre] = valor or None
+    return datos
+
+
+def _filas_detalle(tipo, doc):
+    filas = [("Radicado", doc["numero_radicado"]), ("Fecha de registro", doc[FECHA[tipo]])]
+    if tipo == "recibido":
+        filas.append(("Estado", "Archivado" if doc["archivado"] else "Activo"))
+    for nombre, etiqueta, control in CAMPOS[tipo]:
+        if control == "pdf":
+            continue
+        valor = doc[nombre]
+        if control == "usuario" and valor is not None:
+            u = usuarios.obtener(valor)
+            valor = f"{u['nombre']} {u['apellido']}".strip() or u["username"] if u else valor
+        elif control.startswith("catalogo:") and valor is not None:
+            valor = dict(_opciones(control)).get(valor, valor)
+        filas.append((etiqueta, valor))
+    return filas
+
+
+@bp.get("/<tipo>")
+@login_requerido
+def lista(tipo):
+    _tipo_valido(tipo)
+    archivado = None
+    if tipo == "recibido":
+        archivado = request.args.get("archivado") == "1"
+    usuario_id = None if g.usuario["es_admin"] else g.usuario["id"]
+    filas = D.listar(tipo, usuario_id, archivado=archivado)
+    return render_template("lista.html", titulo=TITULOS[tipo], tipo=tipo, filas=filas,
+                           columnas=COLUMNAS[tipo], etiquetas=ETIQUETAS, archivado=archivado)
+
+
+@bp.route("/<tipo>/nuevo", methods=["GET", "POST"])
+@login_requerido
+def nuevo(tipo):
+    _tipo_valido(tipo)
+    valores = {}
+    if request.method == "POST":
+        try:
+            datos = _leer_formulario(tipo)
+            if tipo == "enviado":
+                datos["remitente_id"] = g.usuario["id"]
+            id_, numero = D.crear(tipo, datos)
+            flash(f"Radicado {numero} registrado.", "success")
+            return redirect(url_for("documentos.detalle", tipo=tipo, documento_id=id_))
+        except ValueError as error:
+            flash(str(error), "danger")
+            valores = request.form
+    return render_template("formulario.html", titulo=f"Nuevo {TITULOS_SINGULAR[tipo]}",
+                           campos=_campos_formulario(tipo), valores=valores,
+                           accion=url_for("documentos.nuevo", tipo=tipo), pdf=True)
+
+
+@bp.get("/<tipo>/<int:documento_id>")
+@login_requerido
+def detalle(tipo, documento_id):
+    _tipo_valido(tipo)
+    doc = D.obtener_autorizado(tipo, documento_id, g.usuario)
+    if doc is None:
+        abort(404)
+    respuesta = None
+    if tipo == "recibido" and doc["respuesta_enviado_id"]:
+        respuesta = D.obtener("enviado", doc["respuesta_enviado_id"])
+    return render_template("detalle.html", titulo=TITULOS_SINGULAR[tipo].capitalize(),
+                           tipo=tipo, doc=doc, filas=_filas_detalle(tipo, doc), respuesta=respuesta)
+
+
+@bp.get("/<tipo>/<int:documento_id>/pdf")
+@login_requerido
+def pdf(tipo, documento_id):
+    _tipo_valido(tipo)
+    doc = D.obtener_autorizado(tipo, documento_id, g.usuario)
+    if doc is None:
+        abort(404)
+    return send_from_directory(current_app.config["UPLOAD_FOLDER"], doc["archivo_pdf"],
+                               mimetype="application/pdf")
+
+
+@bp.route("/recibido/<int:documento_id>/responder", methods=["GET", "POST"])
+@login_requerido
+def responder(documento_id):
+    recibido = D.obtener_autorizado("recibido", documento_id, g.usuario)
+    if recibido is None:
+        abort(404)
+    if recibido["respuesta_enviado_id"]:
+        flash("Este documento ya tiene respuesta.", "warning")
+        return redirect(url_for("documentos.detalle", tipo="recibido", documento_id=documento_id))
+
+    valores = {}
+    if request.method == "POST":
+        try:
+            _, numero = D.responder(documento_id, _leer_formulario("enviado"), g.usuario)
+            flash(f"Respuesta registrada con radicado {numero}.", "success")
+            return redirect(url_for("documentos.detalle", tipo="recibido", documento_id=documento_id))
+        except PermissionError:
+            abort(403)
+        except ValueError as error:
+            flash(str(error), "danger")
+            valores = request.form
+    return render_template("formulario.html",
+                           titulo=f"Responder {recibido['numero_radicado']}",
+                           campos=_campos_formulario("enviado"), valores=valores,
+                           accion=url_for("documentos.responder", documento_id=documento_id), pdf=True)

@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block contenido %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <h1 class="h3 mb-0">{{ titulo }} · {{ doc['numero_radicado'] }}</h1>
+  <div class="d-flex gap-2">
+    <a class="btn btn-outline-secondary" href="{{ url_for('documentos.lista', tipo=tipo) }}">Volver</a>
+    <a class="btn btn-outline-success" target="_blank" href="{{ url_for('documentos.pdf', tipo=tipo, documento_id=doc['id']) }}">Ver PDF</a>
+    {% if tipo == 'recibido' and not doc['respuesta_enviado_id'] %}
+    <a class="btn btn-success" href="{{ url_for('documentos.responder', documento_id=doc['id']) }}">Responder</a>
+    {% endif %}
+  </div>
+</div>
+{% if respuesta %}
+<div class="alert alert-info">
+  Respondido con el radicado
+  <a href="{{ url_for('documentos.detalle', tipo='enviado', documento_id=respuesta['id']) }}">{{ respuesta['numero_radicado'] }}</a>.
+</div>
+{% endif %}
+<div class="card shadow-sm">
+  <div class="card-body p-4">
+    <dl class="row mb-0">
+      {% for etiqueta, valor in filas %}
+      <dt class="col-sm-3 text-muted">{{ etiqueta }}</dt>
+      <dd class="col-sm-9">{{ valor if valor not in [None, ''] else '—' }}</dd>
+      {% endfor %}
+    </dl>
+  </div>
+</div>
+{% endblock %}

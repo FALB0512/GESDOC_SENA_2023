@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ titulo ~ " · " if titulo }}GESDOC SENA</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+{% if g.usuario %}
+<nav class="navbar navbar-expand-lg navbar-dark bg-success shadow-sm mb-4">
+  <div class="container">
+    <a class="navbar-brand fw-bold" href="{{ url_for('principal.inicio') }}">GESDOC SENA</a>
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#menu" aria-controls="menu" aria-expanded="false" aria-label="Menú">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+    <div class="collapse navbar-collapse" id="menu">
+      <div class="navbar-nav me-auto">
+        <a class="nav-link" href="{{ url_for('documentos.lista', tipo='recibido') }}">Recibidos</a>
+        <a class="nav-link" href="{{ url_for('documentos.lista', tipo='recibido', archivado=1) }}">Archivados</a>
+        <a class="nav-link" href="{{ url_for('documentos.lista', tipo='enviado') }}">Enviados</a>
+        <a class="nav-link" href="{{ url_for('documentos.lista', tipo='otros') }}">Otros radicados</a>
+        {% if g.usuario['es_admin'] %}
+        <a class="nav-link" href="{{ url_for('admin.catalogo', tabla='ciudad') }}">Catálogos</a>
+        <a class="nav-link" href="{{ url_for('admin.gestion_usuarios') }}">Usuarios</a>
+        {% endif %}
+      </div>
+      <form method="post" action="{{ url_for('auth.logout') }}" class="d-flex align-items-center gap-3">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <span class="text-white small">{{ g.usuario['username'] }}</span>
+        <button class="btn btn-outline-light btn-sm" type="submit">Salir</button>
+      </form>
+    </div>
+  </div>
+</nav>
+{% endif %}
+<main class="container pb-5">
+  {% for categoria, mensaje in get_flashed_messages(with_categories=true) %}
+    <div class="alert alert-{{ categoria if categoria in ['success', 'danger', 'warning', 'info'] else 'info' }} alert-dismissible fade show" role="alert">
+      {{ mensaje }}
+      <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+    </div>
+  {% endfor %}
+  {% block contenido %}{% endblock %}
+</main>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

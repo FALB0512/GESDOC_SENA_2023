@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block contenido %}
+<h1 class="h3 mb-3">{{ titulo }}</h1>
+<div class="card shadow-sm">
+  <div class="card-body p-4">
+    <form method="post" action="{{ accion }}" {% if pdf %}enctype="multipart/form-data"{% endif %} class="row g-3">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      {% for c in campos %}
+      <div class="{{ 'col-12' if c.kind in ['area', 'pdf'] else 'col-md-6' }}">
+        <label class="form-label" for="{{ c.name }}">{{ c.label }}{% if c.required %} <span class="text-danger">*</span>{% endif %}</label>
+        {% if c.kind == 'area' %}
+          <textarea class="form-control" id="{{ c.name }}" name="{{ c.name }}" rows="4" {% if c.required %}required{% endif %}>{{ valores.get(c.name, '') }}</textarea>
+        {% elif c.kind == 'pdf' %}
+          <input class="form-control" type="file" id="{{ c.name }}" name="{{ c.name }}" accept="application/pdf" {% if c.required %}required{% endif %}>
+        {% elif c.options %}
+          <select class="form-select" id="{{ c.name }}" name="{{ c.name }}" {% if c.required %}required{% endif %}>
+            <option value="">Seleccione…</option>
+            {% for valor, texto in c.options %}
+            <option value="{{ valor }}" {% if valores.get(c.name)|string == valor|string %}selected{% endif %}>{{ texto }}</option>
+            {% endfor %}
+          </select>
+        {% else %}
+          <input class="form-control" id="{{ c.name }}" name="{{ c.name }}"
+                 type="{{ {'fecha': 'date', 'numero': 'number', 'correo': 'email'}.get(c.kind, 'text') }}"
+                 value="{{ valores.get(c.name, '') }}" {% if c.kind == 'numero' %}min="0"{% endif %}
+                 {% if c.required %}required{% endif %}>
+        {% endif %}
+      </div>
+      {% endfor %}
+      <div class="col-12 d-flex gap-2">
+        <button class="btn btn-success" type="submit">Guardar</button>
+        <a class="btn btn-outline-secondary" href="javascript:history.back()">Cancelar</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

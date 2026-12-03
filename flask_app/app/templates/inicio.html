@@ -1,15 +1,20 @@
-<!doctype html>
-<html lang="es">
-<head>
-  <meta charset="utf-8">
-  <title>GESDOC - Inicio</title>
-</head>
-<body>
-  <h1>GESDOC</h1>
-  <p>Sesión iniciada como {{ g.usuario["username"] }}</p>
-  <form method="post" action="{{ url_for('auth.logout') }}">
-    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-    <button type="submit">Cerrar sesión</button>
-  </form>
-</body>
-</html>
+{% extends "base.html" %}
+{% block contenido %}
+<h1 class="h3 mb-4">Bienvenido, {{ g.usuario['nombre'] or g.usuario['username'] }}</h1>
+<div class="row g-4">
+  {% for href, titulo_card, descripcion in [
+      (url_for('documentos.lista', tipo='recibido'), 'Documentos recibidos', 'Consulte y responda los documentos asignados.'),
+      (url_for('documentos.lista', tipo='enviado'), 'Documentos enviados', 'Radique documentos enviados a otras entidades.'),
+      (url_for('documentos.lista', tipo='otros'), 'Otros radicados', 'Registros de otros radicados asignados.'),
+      (url_for('documentos.lista', tipo='recibido', archivado=1), 'Archivados', 'Documentos recibidos ya respondidos.')] %}
+  <div class="col-md-6 col-lg-3">
+    <a href="{{ href }}" class="card h-100 shadow-sm text-decoration-none text-dark">
+      <div class="card-body">
+        <h2 class="h5 text-success">{{ titulo_card }}</h2>
+        <p class="text-muted small mb-0">{{ descripcion }}</p>
+      </div>
+    </a>
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}

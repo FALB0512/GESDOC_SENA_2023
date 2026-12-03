@@ -29,3 +29,13 @@ def obtener(usuario_id):
     return get_db().execute(
         "SELECT * FROM usuario WHERE id = ?", (usuario_id,)
     ).fetchone()
+
+
+def listar_activos():
+    return get_db().execute(
+        "SELECT * FROM usuario WHERE activo = 1 ORDER BY nombre, username"
+    ).fetchall()
+
+
+def listar_todos():
+    return get_db().execute("SELECT * FROM usuario ORDER BY username").fetchall()

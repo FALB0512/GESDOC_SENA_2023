@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block contenido %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h1 class="h3 mb-0">{{ titulo }}{% if archivado %} · archivados{% endif %}</h1>
+  {% if not archivado %}
+  <a class="btn btn-success" href="{{ url_for('documentos.nuevo', tipo=tipo) }}">+ Nuevo</a>
+  {% endif %}
+</div>
+<div class="card shadow-sm">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-light">
+        <tr>
+          {% for columna in columnas %}<th>{{ etiquetas[columna] }}</th>{% endfor %}
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for fila in filas %}
+        <tr>
+          {% for columna in columnas %}<td>{{ fila[columna] }}</td>{% endfor %}
+          <td class="text-end">
+            <a class="btn btn-sm btn-outline-success" href="{{ url_for('documentos.detalle', tipo=tipo, documento_id=fila['id']) }}">Ver</a>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="{{ columnas|length + 1 }}" class="text-center text-muted py-4">No hay documentos.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
