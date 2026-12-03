@@ -168,7 +168,7 @@ def _filas_detalle(tipo, doc):
 def ver_bandeja():
     filas = D.bandeja(g.usuario)
     return render_template("bandeja.html", titulo="Bandeja de entrada", filas=filas,
-                           etiquetas={"recibido": "LL", "otros": "OT"}, subtitulo="pendientes")
+                           etiquetas={"recibido": "RE", "otros": "OR"}, subtitulo="pendientes")
 
 
 @bp.get("/mis-radicados")
@@ -176,7 +176,7 @@ def ver_bandeja():
 def mis_radicados():
     filas = D.radicados_por(g.usuario)
     return render_template("bandeja.html", titulo="Mis radicados", filas=filas,
-                           etiquetas={"recibido": "LL", "otros": "OT"}, subtitulo="radicados por usted")
+                           etiquetas={"recibido": "RE", "otros": "OR"}, subtitulo="radicados por usted")
 
 
 @bp.get("/<tipo>")

@@ -28,7 +28,7 @@ CREATE TABLE IF NOT EXISTS usuario (
 );
 
 -- Contador de radicados por código y año: el consecutivo reinicia cada año.
--- Códigos: LL = documentos llegados, DE = documentos despachados, OT = otros documentos.
+-- Códigos: RE = documentos recibidos, EN = documentos enviados, OR = otros recibidos.
 CREATE TABLE IF NOT EXISTS secuencia_radicado (
     prefijo TEXT NOT NULL,
     anio INTEGER NOT NULL,

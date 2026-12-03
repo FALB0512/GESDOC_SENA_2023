@@ -4,7 +4,7 @@ from datetime import date
 
 PATRON_CORREO = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]{2,}$")
 PATRON_USUARIO = re.compile(r"^[A-Za-z0-9._-]{3,30}$")
-PATRON_RADICADO = re.compile(r"^(LL|DE|OT)-\d{4}-\d{4}$")
+PATRON_RADICADO = re.compile(r"^(RE|EN|OR)-\d{4}-\d{4}$")
 MAXIMO_ID = 2147483647
 
 
@@ -83,7 +83,7 @@ class Validador:
                 self.error(campo, "Este campo es obligatorio.")
             return None
         if not PATRON_RADICADO.match(valor):
-            self.error(campo, "El radicado debe tener el formato LL-2026-0001 (LL, DE u OT).")
+            self.error(campo, "El radicado debe tener el formato RE-2026-0001 (RE, EN u OR).")
             return None
         return valor
 

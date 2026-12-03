@@ -19,7 +19,7 @@
           <div class="form-text">Solo archivos PDF, máximo 20 MB.</div>
         {% elif c.kind == 'llegado' %}
           <input class="form-control {{ 'is-invalid' if error }}" id="{{ c.name }}" name="{{ c.name }}" list="llegados-pendientes"
-                 placeholder="Ej.: LL-2026-0001" value="{{ valores.get(c.name, '') }}" autocomplete="off">
+                 placeholder="Ej.: RE-2026-0001" value="{{ valores.get(c.name, '') }}" autocomplete="off">
           <datalist id="llegados-pendientes">
             {% for valor, texto in c.options %}<option value="{{ valor }}">{{ texto }}</option>{% endfor %}
           </datalist>
