@@ -1,20 +1,138 @@
 {% extends "base.html" %}
 {% block contenido %}
-<h1 class="h3 mb-4">Bienvenido, {{ g.usuario['nombre'] or g.usuario['username'] }}</h1>
-<div class="row g-4">
-  {% for href, titulo_card, descripcion in [
-      (url_for('documentos.ver_bandeja'), 'Bandeja de entrada', 'Documentos asignados a usted que están pendientes.'),
-      (url_for('documentos.lista', tipo='enviado'), 'Documentos despachados', 'Documentos que usted ha radicado como despachados.'),
-      (url_for('documentos.lista', tipo='otros'), 'Otros documentos', 'Otros documentos radicados y asignados.'),
-      (url_for('documentos.lista', tipo='recibido', archivado=1), 'Archivados', 'Documentos llegados ya respondidos.')] %}
-  <div class="col-md-6 col-lg-3">
-    <a href="{{ href }}" class="card h-100 shadow-sm text-decoration-none text-dark">
-      <div class="card-body">
-        <h2 class="h5 text-success">{{ titulo_card }}</h2>
-        <p class="text-muted small mb-0">{{ descripcion }}</p>
+{% set k = d.kpis %}
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-4">
+  <div>
+    <h1 class="h3 mb-1">Hola, {{ g.usuario['nombre'] or g.usuario['username'] }}</h1>
+    <p class="text-muted mb-0">
+      {% if d.global %}Panorama general de la radicación.{% else %}Resumen de sus documentos y su bandeja.{% endif %}
+    </p>
+  </div>
+  <div class="d-flex gap-2">
+    {% if g.usuario['perfil'] != 'auditor' %}
+    <a class="btn btn-success btn-sm" href="{{ url_for('documentos.nuevo', tipo='recibido') }}">+ Llegado</a>
+    <a class="btn btn-outline-success btn-sm" href="{{ url_for('documentos.nuevo', tipo='enviado') }}">+ Despachado</a>
+    {% endif %}
+    <a class="btn btn-outline-secondary btn-sm" href="{{ url_for('documentos.ver_bandeja') }}">Ir a la bandeja</a>
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  {% set tarjetas = [
+      ('Pendientes en bandeja', k.pendientes, 'bi-inbox', 'success', url_for('documentos.ver_bandeja')),
+      ('Llegados activos', k.llegados, 'bi-envelope-open', 'primary', url_for('documentos.lista', tipo='recibido')),
+      ('Despachados', k.despachados, 'bi-send', 'info', url_for('documentos.lista', tipo='enviado')),
+      ('Otros documentos activos', k.otros, 'bi-files', 'secondary', url_for('documentos.lista', tipo='otros'))] %}
+  {% for titulo, valor, icono, color, enlace in tarjetas %}
+  <div class="col-sm-6 col-xl-3">
+    <a href="{{ enlace }}" class="card border-0 shadow-sm h-100 text-decoration-none text-dark">
+      <div class="card-body d-flex justify-content-between align-items-center">
+        <div>
+          <div class="text-muted small text-uppercase fw-semibold">{{ titulo }}</div>
+          <div class="display-6 fw-bold text-{{ color }}">{{ valor }}</div>
+        </div>
+        <span class="badge rounded-pill bg-{{ color }}-subtle text-{{ color }}-emphasis p-3 fs-5"><i class="bi {{ icono }}"></i></span>
       </div>
     </a>
   </div>
   {% endfor %}
 </div>
+
+<div class="row g-4 mb-4">
+  <div class="col-lg-8">
+    <div class="card border-0 shadow-sm h-100">
+      <div class="card-body">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <h2 class="h6 mb-0">Radicación en {{ d.mensual.anio }}</h2>
+          <span class="small text-muted">Documentos por mes</span>
+        </div>
+        <canvas id="grafico-mensual" height="110"></canvas>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="card border-0 shadow-sm h-100">
+      <div class="card-body">
+        <h2 class="h6 mb-2">Bandeja por gestión</h2>
+        <canvas id="grafico-gestion" height="220"></canvas>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-5">
+    <div class="card border-0 shadow-sm h-100">
+      <div class="card-body">
+        <h2 class="h6 mb-3">Prioridad de documentos activos</h2>
+        {% set total_pri = d.prioridades.values() | sum %}
+        {% for nombre, color in [('Alta', 'danger'), ('Media', 'warning'), ('Baja', 'secondary')] %}
+        {% set n = d.prioridades[nombre] %}
+        <div class="d-flex justify-content-between small mb-1">
+          <span>{{ nombre }}</span><span class="fw-semibold">{{ n }}</span>
+        </div>
+        <div class="progress mb-3" style="height: 8px;" role="progressbar" aria-valuenow="{{ n }}" aria-valuemin="0" aria-valuemax="{{ total_pri or 1 }}">
+          <div class="progress-bar bg-{{ color }}" style="width: {{ (n * 100 / total_pri) if total_pri else 0 }}%"></div>
+        </div>
+        {% endfor %}
+        {% if d.global and d.perfiles %}
+        <hr>
+        <h3 class="h6 mb-2">Usuarios activos por perfil</h3>
+        <ul class="list-unstyled small mb-0">
+          {% for perfil, total in d.perfiles.items() %}
+          <li class="d-flex justify-content-between"><span class="text-capitalize">{{ perfil }}</span><span class="fw-semibold">{{ total }}</span></li>
+          {% endfor %}
+        </ul>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-7">
+    <div class="card border-0 shadow-sm h-100">
+      <div class="card-header bg-white fw-semibold">Actividad reciente</div>
+      <ul class="list-group list-group-flush">
+        {% for m in d.actividad %}
+        <li class="list-group-item d-flex justify-content-between align-items-center">
+          <div>
+            <span class="fw-semibold">{{ m['numero'] or '—' }}</span>
+            <span class="text-muted small"> · {{ {'revision': 'Marcado para revisión', 'informativo': 'Marcado como informativo', 'respuesta': 'Marcado para respuesta', 'traslado': 'Trasladado', 'finalizado': 'Finalizado'}.get(m['accion'], m['accion']) }} por {{ m['actor'] }}</span>
+          </div>
+          <small class="text-muted">{{ m['fecha'] }}</small>
+        </li>
+        {% else %}
+        <li class="list-group-item text-muted py-4 text-center">Aún no hay movimientos registrados.</li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+  const mensual = {{ d.mensual|tojson }};
+  const gestion = {{ d.gestion|tojson }};
+  const verde = '#198754';
+  new Chart(document.getElementById('grafico-mensual'), {
+    type: 'bar',
+    data: {
+      labels: mensual.meses,
+      datasets: [
+        { label: 'LL · Llegados', data: mensual.llegados, backgroundColor: verde },
+        { label: 'DE · Despachados', data: mensual.despachados, backgroundColor: '#0dcaf0' },
+        { label: 'OT · Otros', data: mensual.otros, backgroundColor: '#adb5bd' }
+      ]
+    },
+    options: { responsive: true, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } },
+               plugins: { legend: { position: 'bottom' } } }
+  });
+  new Chart(document.getElementById('grafico-gestion'), {
+    type: 'doughnut',
+    data: {
+      labels: Object.keys(gestion),
+      datasets: [{ data: Object.values(gestion),
+                   backgroundColor: [verde, '#0dcaf0', '#ffc107', '#adb5bd'] }]
+    },
+    options: { plugins: { legend: { position: 'bottom' } } }
+  });
+</script>
 {% endblock %}
