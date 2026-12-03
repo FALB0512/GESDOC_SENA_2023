@@ -47,10 +47,10 @@ def notificar_otros(nombre_funcionario, correo, numero_radicado, prioridad):
     cuerpo = (
         f"Estimado/a {nombre_funcionario},\n\n"
         "Nos complace informarle que se ha registrado un nuevo documento en la sección de "
-        f"Otros Radicados con el número de radicado: {numero_radicado}. "
+        f"Otros Recibidos con el número de radicado: {numero_radicado}. "
         "Por favor, revise los detalles del documento a la brevedad.\n\n"
         f"Prioridad: {prioridad}.\n\n"
         "Para cualquier consulta adicional, no dude en contactar a la oficina correspondiente.\n\n"
         f"{FIRMA}{NOTA}"
     )
-    _enviar(correo, "Notificación de Nuevo Documento en Otros Radicados", cuerpo)
+    _enviar(correo, "Notificación de Nuevo Documento en Otros Recibidos", cuerpo)

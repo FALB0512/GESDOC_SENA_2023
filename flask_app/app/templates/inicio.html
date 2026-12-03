@@ -10,8 +10,8 @@
   </div>
   <div class="d-flex gap-2">
     {% if g.usuario['perfil'] != 'auditor' %}
-    <a class="btn btn-success btn-sm" href="{{ url_for('documentos.nuevo', tipo='recibido') }}">+ Llegado</a>
-    <a class="btn btn-outline-success btn-sm" href="{{ url_for('documentos.nuevo', tipo='enviado') }}">+ Despachado</a>
+    <a class="btn btn-success btn-sm" href="{{ url_for('documentos.nuevo', tipo='recibido') }}">+ Recibido</a>
+    <a class="btn btn-outline-success btn-sm" href="{{ url_for('documentos.nuevo', tipo='enviado') }}">+ Enviado</a>
     {% endif %}
     <a class="btn btn-outline-secondary btn-sm" href="{{ url_for('documentos.ver_bandeja') }}">Ir a la bandeja</a>
   </div>
@@ -20,9 +20,9 @@
 <div class="row g-3 mb-4">
   {% set tarjetas = [
       ('Pendientes en bandeja', k.pendientes, 'bi-inbox', 'success', url_for('documentos.ver_bandeja')),
-      ('Llegados activos', k.llegados, 'bi-envelope-open', 'primary', url_for('documentos.lista', tipo='recibido')),
-      ('Despachados', k.despachados, 'bi-send', 'info', url_for('documentos.lista', tipo='enviado')),
-      ('Otros documentos activos', k.otros, 'bi-files', 'secondary', url_for('documentos.lista', tipo='otros'))] %}
+      ('Recibidos activos', k.llegados, 'bi-envelope-open', 'primary', url_for('documentos.lista', tipo='recibido')),
+      ('Enviados', k.despachados, 'bi-send', 'info', url_for('documentos.lista', tipo='enviado')),
+      ('Otros recibidos activos', k.otros, 'bi-files', 'secondary', url_for('documentos.lista', tipo='otros'))] %}
   {% for titulo, valor, icono, color, enlace in tarjetas %}
   <div class="col-sm-6 col-xl-3">
     <a href="{{ enlace }}" class="card border-0 shadow-sm h-100 text-decoration-none text-dark">
@@ -117,8 +117,8 @@
     data: {
       labels: mensual.meses,
       datasets: [
-        { label: 'LL · Llegados', data: mensual.llegados, backgroundColor: verde },
-        { label: 'DE · Despachados', data: mensual.despachados, backgroundColor: '#0dcaf0' },
+        { label: 'LL · Recibidos', data: mensual.llegados, backgroundColor: verde },
+        { label: 'DE · Enviados', data: mensual.despachados, backgroundColor: '#0dcaf0' },
         { label: 'OT · Otros', data: mensual.otros, backgroundColor: '#adb5bd' }
       ]
     },

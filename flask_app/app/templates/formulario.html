@@ -23,7 +23,7 @@
           <datalist id="llegados-pendientes">
             {% for valor, texto in c.options %}<option value="{{ valor }}">{{ texto }}</option>{% endfor %}
           </datalist>
-          <div class="form-text">Opcional. Si responde a un llegado de su bandeja, este se archiva y sale de ella.</div>
+          <div class="form-text">Opcional. Si responde a un recibido de su bandeja, este se archiva y sale de ella.</div>
         {% elif c.kind == 'area' %}
           <div class="form-floating">
             <textarea class="form-control {{ 'is-invalid' if error }}" id="{{ c.name }}" name="{{ c.name }}" placeholder=" " style="height: 120px;">{{ valores.get(c.name, '') }}</textarea>

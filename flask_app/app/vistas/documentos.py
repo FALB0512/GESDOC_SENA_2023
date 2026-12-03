@@ -9,10 +9,10 @@ from ..modelos import catalogos, documentos as D, usuarios
 
 bp = Blueprint("documentos", __name__, url_prefix="/documentos")
 
-TITULOS = {"recibido": "Documentos llegados", "enviado": "Documentos despachados",
-           "otros": "Otros documentos"}
-TITULOS_SINGULAR = {"recibido": "documento llegado", "enviado": "documento despachado",
-                    "otros": "otro documento"}
+TITULOS = {"recibido": "Documentos recibidos", "enviado": "Documentos enviados",
+           "otros": "Otros recibidos"}
+TITULOS_SINGULAR = {"recibido": "documento recibido", "enviado": "documento enviado",
+                    "otros": "otro recibido"}
 COLUMNAS = {
     "recibido": ["numero_radicado", "fecha_recibido", "nombre_entidad_persona", "asunto", "prioridad"],
     "enviado": ["numero_radicado", "fecha_radicacion", "nombre_destinatario", "asunto"],
@@ -231,7 +231,7 @@ def _llegado_seleccionado(numero):
     llegado = D.obtener_llegado_pendiente(numero, g.usuario)
     if llegado is None:
         raise ErrorValidacion({"radicado_respuesta":
-                               "No encontramos un llegado pendiente con ese radicado en su bandeja."})
+                               "No encontramos un recibido pendiente con ese radicado en su bandeja."})
     return llegado
 
 
@@ -240,7 +240,7 @@ def _campos_nuevo(tipo):
     if tipo == "enviado":
         pendientes = [(f["numero_radicado"], f"{f['numero_radicado']} · {f['resumen'] or ''}")
                       for f in D.bandeja(g.usuario) if f["tipo"] == "recibido"]
-        campos.insert(0, {"name": "radicado_respuesta", "label": "Llegado que responde (radicado)",
+        campos.insert(0, {"name": "radicado_respuesta", "label": "Recibido que responde (radicado)",
                           "kind": "llegado", "required": False, "options": pendientes})
     return campos
 

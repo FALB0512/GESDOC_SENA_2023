@@ -175,7 +175,7 @@ def _movimiento(tipo, documento_id, usuario_id, accion, observacion=None, destin
 def _documento_gestionable(tipo, documento_id, usuario):
     """Documento activo sobre el que el usuario puede actuar, o error."""
     if tipo not in ("recibido", "otros"):
-        raise ValueError("Solo los llegados y otros documentos se gestionan.")
+        raise ValueError("Solo los recibidos y otros recibidos se gestionan.")
     fila = obtener_autorizado(tipo, documento_id, usuario)
     if fila is None or not puede_gestionar(tipo, fila, usuario):
         raise PermissionError("No tiene permiso para gestionar este documento.")

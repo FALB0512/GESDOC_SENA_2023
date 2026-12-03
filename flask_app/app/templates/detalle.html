@@ -19,7 +19,7 @@
 </div>
 {% if llegado %}
 <div class="alert alert-info">
-  Responde al llegado
+  Responde al recibido
   <a href="{{ url_for('documentos.detalle', tipo='recibido', documento_id=llegado['id']) }}">{{ llegado['numero_radicado'] }}</a>.
 </div>
 {% endif %}
