@@ -1,4 +1,4 @@
-from flask import (Blueprint, abort, current_app, flash, g, redirect, render_template,
+from flask import (Blueprint, abort, current_app, flash, g, jsonify, redirect, render_template,
                    request, send_from_directory, session, url_for)
 
 from ..archivos import guardar_pdf, validar_pdf
@@ -268,6 +268,15 @@ def nuevo(tipo):
                            accion=url_for("documentos.nuevo", tipo=tipo), pdf=True, boton="Radicar")
 
 
+@bp.get("/pendientes-recibidos")
+@perfil_requerido(usuarios.RADICADOR, usuarios.ADMINISTRADOR)
+def pendientes_recibidos():
+    texto = (request.args.get("q") or "").strip()[:100]
+    filas = D.buscar_pendientes(g.usuario, texto)
+    return jsonify([{"numero": f["numero_radicado"], "origen": f["origen"], "asunto": f["asunto"]}
+                    for f in filas])
+
+
 def _llegado_seleccionado(numero):
     if numero is None:
         return None
@@ -281,10 +290,8 @@ def _llegado_seleccionado(numero):
 def _campos_nuevo(tipo):
     campos = _campos_formulario(tipo)
     if tipo == "enviado":
-        pendientes = [(f["numero_radicado"], f"{f['numero_radicado']} · {f['resumen'] or ''}")
-                      for f in D.bandeja(g.usuario) if f["tipo"] == "recibido"]
         campos.insert(0, {"name": "radicado_respuesta", "label": "Recibido que responde (radicado)",
-                          "kind": "llegado", "required": False, "options": pendientes})
+                          "kind": "llegado", "required": False, "options": []})
     return campos
 
 

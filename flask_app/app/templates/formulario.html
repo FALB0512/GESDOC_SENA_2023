@@ -18,11 +18,13 @@
           <input class="form-control {{ 'is-invalid' if error }}" type="file" id="{{ c.name }}" name="{{ c.name }}" accept="application/pdf">
           <div class="form-text">Solo archivos PDF, máximo 20 MB.</div>
         {% elif c.kind == 'llegado' %}
-          <input class="form-control {{ 'is-invalid' if error }}" id="{{ c.name }}" name="{{ c.name }}" list="llegados-pendientes"
-                 placeholder="Ej.: RE-2026-0001" value="{{ valores.get(c.name, '') }}" autocomplete="off">
-          <datalist id="llegados-pendientes">
-            {% for valor, texto in c.options %}<option value="{{ valor }}">{{ texto }}</option>{% endfor %}
-          </datalist>
+          <div class="position-relative">
+            <input class="form-control {{ 'is-invalid' if error }}" id="{{ c.name }}" name="{{ c.name }}"
+                   placeholder="Escriba el radicado, la entidad o el asunto…" value="{{ valores.get(c.name, '') }}" autocomplete="off"
+                   data-buscar-recibido="{{ url_for('documentos.pendientes_recibidos') }}">
+            <div class="list-group position-absolute w-100 shadow mt-1 d-none" id="sugerencias-{{ c.name }}"
+                 style="z-index: 1050; max-height: 260px; overflow-y: auto;"></div>
+          </div>
           <div class="form-text">Opcional. Si responde a un recibido de su bandeja, este se archiva y sale de ella.</div>
         {% elif c.kind == 'area' %}
           <div class="form-floating">
@@ -57,4 +59,53 @@
     </form>
   </div>
 </div>
+<script>
+(function () {
+  document.querySelectorAll('[data-buscar-recibido]').forEach(function (campo) {
+    const lista = document.getElementById('sugerencias-' + campo.name);
+    let temporizador = null;
+
+    function ocultar() { lista.classList.add('d-none'); }
+
+    async function buscar() {
+      const respuesta = await fetch(campo.dataset.buscarRecibido + '?q=' + encodeURIComponent(campo.value.trim()));
+      const datos = respuesta.ok ? await respuesta.json() : [];
+      lista.innerHTML = '';
+      datos.forEach(function (dato) {
+        const opcion = document.createElement('button');
+        opcion.type = 'button';
+        opcion.className = 'list-group-item list-group-item-action';
+        const numero = document.createElement('div');
+        numero.className = 'fw-semibold';
+        numero.textContent = dato.numero;
+        const detalle = document.createElement('div');
+        detalle.className = 'small text-muted text-truncate';
+        detalle.textContent = dato.origen + ' · ' + dato.asunto;
+        opcion.append(numero, detalle);
+        opcion.addEventListener('click', function () {
+          campo.value = dato.numero;
+          ocultar();
+        });
+        lista.appendChild(opcion);
+      });
+      if (datos.length === 0) {
+        const vacio = document.createElement('div');
+        vacio.className = 'list-group-item text-muted small';
+        vacio.textContent = 'Sin coincidencias en su bandeja.';
+        lista.appendChild(vacio);
+      }
+      lista.classList.remove('d-none');
+    }
+
+    campo.addEventListener('input', function () {
+      clearTimeout(temporizador);
+      temporizador = setTimeout(buscar, 250);
+    });
+    campo.addEventListener('focus', buscar);
+    document.addEventListener('click', function (evento) {
+      if (!campo.parentElement.contains(evento.target)) ocultar();
+    });
+  });
+})();
+</script>
 {% endblock %}

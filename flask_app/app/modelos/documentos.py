@@ -350,6 +350,19 @@ def bandeja(usuario):
     return get_db().execute(sql, {"uid": usuario["id"]}).fetchall()
 
 
+def buscar_pendientes(usuario, texto="", limite=20):
+    """Recibidos activos de la bandeja que coinciden con el texto (para responder)."""
+    filtro = "" if usuarios.puede_ver_todo(usuario) else " AND destinatario_id = :uid"
+    sql = ("SELECT id, numero_radicado, nombre_entidad_persona AS origen, asunto "
+           f"FROM documento_recibido WHERE archivado = 0{filtro}")
+    parametros = {"uid": usuario["id"], "limite": limite}
+    if texto:
+        sql += " AND (numero_radicado LIKE :q OR nombre_entidad_persona LIKE :q OR asunto LIKE :q)"
+        parametros["q"] = f"%{texto}%"
+    sql += " ORDER BY fecha_recibido DESC, numero_radicado DESC LIMIT :limite"
+    return get_db().execute(sql, parametros).fetchall()
+
+
 def obtener_llegado_pendiente(numero_radicado, usuario):
     """Llegado sin archivar con ese radicado, solo si el usuario tiene acceso a él."""
     fila = get_db().execute(
