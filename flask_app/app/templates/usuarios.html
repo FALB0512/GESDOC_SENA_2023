@@ -1,49 +1,85 @@
 {% extends "base.html" %}
 {% block contenido %}
-<h1 class="h3 mb-3">Usuarios</h1>
-<div class="row g-4">
-  <div class="col-lg-5">
-    <div class="card shadow-sm"><div class="card-body p-4">
-      <h2 class="h5 mb-3">Nuevo usuario</h2>
-      <form method="post" class="row g-3">
-        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-        <div class="col-12"><label class="form-label" for="username">Usuario *</label>
-          <input class="form-control" id="username" name="username" required></div>
-        <div class="col-12"><label class="form-label" for="clave">Contraseña * (mínimo 8)</label>
-          <input class="form-control" id="clave" name="clave" type="password" minlength="8" required></div>
-        <div class="col-6"><label class="form-label" for="nombre">Nombre</label>
-          <input class="form-control" id="nombre" name="nombre"></div>
-        <div class="col-6"><label class="form-label" for="apellido">Apellido</label>
-          <input class="form-control" id="apellido" name="apellido"></div>
-        <div class="col-12"><label class="form-label" for="correo">Correo</label>
-          <input class="form-control" id="correo" name="correo" type="email"></div>
-        <div class="col-12"><label class="form-label" for="perfil">Perfil *</label>
-          <select class="form-select" id="perfil" name="perfil" required>
-            <option value="radicador" selected>Radicador</option>
-            <option value="administrador">Administrador</option>
-            <option value="auditor">Auditor (solo consulta)</option>
-          </select></div>
-        <div class="col-12"><button class="btn btn-success" type="submit">Crear usuario</button></div>
-      </form>
-    </div></div>
-  </div>
-  <div class="col-lg-7">
-    <div class="card shadow-sm"><div class="table-responsive">
-      <table class="table align-middle mb-0">
-        <thead class="table-light"><tr><th>Usuario</th><th>Nombre</th><th>Correo</th><th>Rol</th></tr></thead>
-        <tbody>
-          {% for fila in filas %}
-          <tr>
-            <td>{{ fila['username'] }}</td>
-            <td>{{ (fila['nombre'] ~ ' ' ~ fila['apellido'])|trim }}</td>
-            <td>{{ fila['correo'] }}</td>
-            <td><span class="badge {{ {'administrador': 'bg-success', 'auditor': 'bg-info text-dark'}.get(fila['perfil'], 'bg-secondary') }}">{{ fila['perfil']|capitalize }}</span>
-                {% if not fila['activo'] %}<span class="badge bg-secondary">Inactivo</span>{% endif %}</td>
-          </tr>
-          {% endfor %}
-        </tbody>
-      </table>
-    </div></div>
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h1 class="h3 mb-0">Usuarios</h1>
+  <button class="btn btn-success" data-bs-toggle="modal" data-bs-target="#modalNuevo">+ Nuevo usuario</button>
+</div>
+<div class="card shadow-sm">
+  <div class="table-responsive">
+    <table class="table align-middle mb-0">
+      <thead class="table-light"><tr><th>Usuario</th><th>Nombre</th><th>Correo</th><th>Perfil</th></tr></thead>
+      <tbody>
+        {% for fila in filas %}
+        <tr>
+          <td class="fw-semibold">{{ fila['username'] }}</td>
+          <td>{{ (fila['nombre'] ~ ' ' ~ fila['apellido'])|trim }}</td>
+          <td>{{ fila['correo'] }}</td>
+          <td><span class="badge {{ {'administrador': 'bg-success', 'auditor': 'bg-info text-dark'}.get(fila['perfil'], 'bg-secondary') }}">{{ fila['perfil']|capitalize }}</span>
+              {% if not fila['activo'] %}<span class="badge bg-secondary">Inactivo</span>{% endif %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
   </div>
 </div>
+
+<div class="modal fade" id="modalNuevo" tabindex="-1" aria-labelledby="modalNuevoTitulo" aria-hidden="true">
+  <div class="modal-dialog modal-lg">
+    <form method="post" class="modal-content" novalidate>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="modal-header">
+        <h2 class="modal-title h5" id="modalNuevoTitulo">Nuevo usuario</h2>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+      </div>
+      <div class="modal-body">
+        <div class="row g-3">
+          {% set v = valores if valores else {} %}
+          <div class="col-md-6">
+            <label class="form-label" for="username">Usuario *</label>
+            <input class="form-control {{ 'is-invalid' if errores.get('username') }}" id="username" name="username" value="{{ v.get('username', '') }}" autocomplete="off">
+            {% if errores.get('username') %}<div class="invalid-feedback d-block">{{ errores['username'] }}</div>{% endif %}
+          </div>
+          <div class="col-md-6">
+            <label class="form-label" for="perfil">Perfil *</label>
+            <select class="form-select {{ 'is-invalid' if errores.get('perfil') }}" id="perfil" name="perfil">
+              <option value="radicador" {% if v.get('perfil', 'radicador') == 'radicador' %}selected{% endif %}>Radicador</option>
+              <option value="administrador" {% if v.get('perfil') == 'administrador' %}selected{% endif %}>Administrador</option>
+              <option value="auditor" {% if v.get('perfil') == 'auditor' %}selected{% endif %}>Auditor (solo consulta)</option>
+            </select>
+            {% if errores.get('perfil') %}<div class="invalid-feedback d-block">{{ errores['perfil'] }}</div>{% endif %}
+          </div>
+          <div class="col-12">
+            <label class="form-label" for="clave">Contraseña *</label>
+            <input class="form-control {{ 'is-invalid' if errores.get('clave') }}" id="clave" name="clave" type="password" autocomplete="new-password">
+            {% if errores.get('clave') %}<div class="invalid-feedback d-block">{{ errores['clave'] }}</div>{% else %}<div class="form-text">Mínimo 8 caracteres, con letras y números.</div>{% endif %}
+          </div>
+          <div class="col-md-6">
+            <label class="form-label" for="nombre">Nombre</label>
+            <input class="form-control {{ 'is-invalid' if errores.get('nombre') }}" id="nombre" name="nombre" value="{{ v.get('nombre', '') }}">
+            {% if errores.get('nombre') %}<div class="invalid-feedback d-block">{{ errores['nombre'] }}</div>{% endif %}
+          </div>
+          <div class="col-md-6">
+            <label class="form-label" for="apellido">Apellido</label>
+            <input class="form-control {{ 'is-invalid' if errores.get('apellido') }}" id="apellido" name="apellido" value="{{ v.get('apellido', '') }}">
+            {% if errores.get('apellido') %}<div class="invalid-feedback d-block">{{ errores['apellido'] }}</div>{% endif %}
+          </div>
+          <div class="col-12">
+            <label class="form-label" for="correo">Correo</label>
+            <input class="form-control {{ 'is-invalid' if errores.get('correo') }}" id="correo" name="correo" type="email" value="{{ v.get('correo', '') }}">
+            {% if errores.get('correo') %}<div class="invalid-feedback d-block">{{ errores['correo'] }}</div>{% endif %}
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+        <button type="submit" class="btn btn-success">Crear usuario</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% if abrir_modal %}
+<script>document.addEventListener('DOMContentLoaded', function () {
+  new bootstrap.Modal(document.getElementById('modalNuevo')).show();
+});</script>
+{% endif %}
 {% endblock %}

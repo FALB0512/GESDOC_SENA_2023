@@ -1,7 +1,8 @@
 from flask import (Blueprint, abort, current_app, flash, g, redirect, render_template,
                    request, send_from_directory, url_for)
 
-from ..archivos import guardar_pdf
+from ..archivos import guardar_pdf, validar_pdf
+from ..validaciones import MAXIMO_ID, ErrorValidacion, Validador
 from ..auth.seguridad import login_requerido, perfil_requerido
 from ..modelos import catalogos, documentos as D, usuarios
 
@@ -93,22 +94,46 @@ def _campos_formulario(tipo):
     ]
 
 
-def _leer_formulario(tipo):
+def _leer_formulario(tipo, con_llegado=False):
+    """Lee y valida el formulario. Lanza ErrorValidacion con un mensaje por campo."""
+    v = Validador()
     datos = {}
-    for nombre, etiqueta, control in CAMPOS[tipo]:
+    for nombre, _etiqueta, control in CAMPOS[tipo]:
         if control == "pdf":
-            datos[nombre] = guardar_pdf(request.files.get(nombre))
             continue
-        valor = request.form.get(nombre, "").strip()
+        requerido = nombre not in OPCIONALES
+        valor = request.form.get(nombre, "")
         if control == "numero":
-            if valor and not valor.isdigit():
-                raise ValueError(f"{etiqueta} debe ser un número entero.")
-            datos[nombre] = int(valor) if valor else None
+            datos[nombre] = v.entero(nombre, valor, requerido)
         elif control == "usuario" or control.startswith("catalogo:"):
-            datos[nombre] = int(valor) if valor.isdigit() else None
+            datos[nombre] = v.entero(nombre, valor, requerido, maximo=MAXIMO_ID)
+        elif control == "fecha":
+            datos[nombre] = v.fecha(nombre, valor, requerido)
+        elif control == "prioridad":
+            datos[nombre] = v.opcion(nombre, valor, [p[0] for p in PRIORIDADES], requerido)
+        elif control == "correo":
+            datos[nombre] = v.correo(nombre, valor, requerido)
+        elif control == "area":
+            datos[nombre] = v.texto(nombre, valor, requerido, maximo=2000)
         else:
-            datos[nombre] = valor or None
+            datos[nombre] = v.texto(nombre, valor, requerido, maximo=255)
+    if con_llegado:
+        datos["radicado_respuesta"] = v.radicado("radicado_respuesta", request.form.get("radicado_respuesta"))
+    try:
+        validar_pdf(request.files.get("archivo_pdf"))
+    except ValueError as error:
+        v.error("archivo_pdf", str(error))
+    v.ok()
+    # El PDF se guarda solo cuando todo lo demás es válido, para no dejar archivos huérfanos
+    datos["archivo_pdf"] = guardar_pdf(request.files.get("archivo_pdf"))
     return datos
+
+
+def _observacion():
+    v = Validador()
+    texto = v.texto("observacion", request.form.get("observacion"), requerido=False, maximo=500)
+    v.ok()
+    return texto
 
 
 def _nombre_usuario(usuario_id):
@@ -170,37 +195,42 @@ def lista(tipo):
 @perfil_requerido(usuarios.RADICADOR, usuarios.ADMINISTRADOR)
 def nuevo(tipo):
     _tipo_valido(tipo)
-    valores = {}
+    valores, errores = {}, {}
     if request.method == "POST":
         try:
-            datos = _leer_formulario(tipo)
+            datos = _leer_formulario(tipo, con_llegado=tipo == "enviado")
+            numero_llegado = datos.pop("radicado_respuesta", None)
             if tipo in ("recibido", "otros"):
                 datos["radicado_por_id"] = g.usuario["id"]
             llegado = None
             if tipo == "enviado":
                 datos["remitente_id"] = g.usuario["id"]
-                llegado = _llegado_seleccionado()
+                llegado = _llegado_seleccionado(numero_llegado)
             if llegado is not None:
                 id_, numero = D.responder(llegado["id"], datos, g.usuario)
             else:
                 id_, numero = D.crear(tipo, datos)
             flash(f"Radicado {numero} registrado.", "success")
             return redirect(url_for("documentos.detalle", tipo=tipo, documento_id=id_))
+        except ErrorValidacion as error:
+            errores = error.errores
+            valores = request.form
+            flash("Revise los campos marcados en rojo.", "danger")
         except ValueError as error:
             flash(str(error), "danger")
             valores = request.form
     return render_template("formulario.html", titulo=f"Nuevo {TITULOS_SINGULAR[tipo]}",
-                           campos=_campos_nuevo(tipo), valores=valores,
+                           campos=_campos_nuevo(tipo), valores=valores, errores=errores,
                            accion=url_for("documentos.nuevo", tipo=tipo), pdf=True)
 
 
-def _llegado_seleccionado():
-    numero = request.form.get("radicado_respuesta", "").strip()
-    if not numero:
+def _llegado_seleccionado(numero):
+    if numero is None:
         return None
     llegado = D.obtener_llegado_pendiente(numero, g.usuario)
     if llegado is None:
-        raise ValueError("No encontramos un llegado pendiente con ese radicado en su bandeja.")
+        raise ErrorValidacion({"radicado_respuesta":
+                               "No encontramos un llegado pendiente con ese radicado en su bandeja."})
     return llegado
 
 
@@ -245,7 +275,7 @@ def gestionar(tipo, documento_id):
     _tipo_valido(tipo)
     try:
         D.gestionar(tipo, documento_id, request.form.get("accion", ""),
-                    request.form.get("observacion", "").strip() or None, g.usuario)
+                    _observacion(), g.usuario)
         flash("Gestión registrada.", "success")
     except PermissionError:
         abort(403)
@@ -261,7 +291,7 @@ def trasladar(tipo, documento_id):
     destino = request.form.get("destino_id", "")
     try:
         D.trasladar(tipo, documento_id, int(destino) if destino.isdigit() else None,
-                    request.form.get("observacion", "").strip() or None, g.usuario)
+                    _observacion(), g.usuario)
         flash("Documento trasladado. Quedó registrado en su trazabilidad.", "success")
     except PermissionError:
         abort(403)
@@ -275,7 +305,7 @@ def trasladar(tipo, documento_id):
 def finalizar(tipo, documento_id):
     _tipo_valido(tipo)
     try:
-        D.finalizar(tipo, documento_id, request.form.get("observacion", "").strip() or None, g.usuario)
+        D.finalizar(tipo, documento_id, _observacion(), g.usuario)
         flash("Documento finalizado y retirado de la bandeja.", "success")
     except PermissionError:
         abort(403)
@@ -307,7 +337,7 @@ def responder(documento_id):
         flash("Este documento ya tiene respuesta.", "warning")
         return redirect(url_for("documentos.detalle", tipo="recibido", documento_id=documento_id))
 
-    valores = {}
+    valores, errores = {}, {}
     if request.method == "POST":
         try:
             _, numero = D.responder(documento_id, _leer_formulario("enviado"), g.usuario)
@@ -315,10 +345,14 @@ def responder(documento_id):
             return redirect(url_for("documentos.detalle", tipo="recibido", documento_id=documento_id))
         except PermissionError:
             abort(403)
+        except ErrorValidacion as error:
+            errores = error.errores
+            valores = request.form
+            flash("Revise los campos marcados en rojo.", "danger")
         except ValueError as error:
             flash(str(error), "danger")
             valores = request.form
     return render_template("formulario.html",
                            titulo=f"Responder {recibido['numero_radicado']}",
-                           campos=_campos_formulario("enviado"), valores=valores,
+                           campos=_campos_formulario("enviado"), valores=valores, errores=errores,
                            accion=url_for("documentos.responder", documento_id=documento_id), pdf=True)

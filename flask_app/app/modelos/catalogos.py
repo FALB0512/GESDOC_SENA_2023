@@ -16,6 +16,13 @@ def listar(tabla):
     ).fetchall()
 
 
+def existe(tabla, nombre):
+    _validar_tabla(tabla)
+    return get_db().execute(
+        f"SELECT 1 FROM {tabla} WHERE lower(nombre) = lower(?)", (nombre.strip(),)
+    ).fetchone() is not None
+
+
 def crear(tabla, nombre):
     _validar_tabla(tabla)
     nombre = (nombre or "").strip()

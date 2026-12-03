@@ -1,6 +1,9 @@
 {% extends "base.html" %}
 {% block contenido %}
-<h1 class="h3 mb-3">Catálogos</h1>
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h1 class="h3 mb-0">Catálogos</h1>
+  <button class="btn btn-success" data-bs-toggle="modal" data-bs-target="#modalNuevo">+ Nuevo registro</button>
+</div>
 <ul class="nav nav-pills mb-4">
   {% for clave, nombre in menu.items() %}
   <li class="nav-item">
@@ -8,23 +11,36 @@
   </li>
   {% endfor %}
 </ul>
-<div class="row g-4">
-  <div class="col-md-5">
-    <div class="card shadow-sm"><div class="card-body">
-      <form method="post" class="d-flex gap-2">
-        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-        <input class="form-control" name="nombre" placeholder="Nombre" required>
-        <button class="btn btn-success" type="submit">Agregar</button>
-      </form>
-    </div></div>
-  </div>
-  <div class="col-md-7">
-    <div class="card shadow-sm">
-      <ul class="list-group list-group-flush">
-        {% for fila in filas %}<li class="list-group-item">{{ fila['nombre'] }}</li>
-        {% else %}<li class="list-group-item text-muted">Sin registros.</li>{% endfor %}
-      </ul>
-    </div>
+<div class="card shadow-sm">
+  <ul class="list-group list-group-flush">
+    {% for fila in filas %}<li class="list-group-item">{{ fila['nombre'] }}</li>
+    {% else %}<li class="list-group-item text-muted py-4 text-center">Sin registros todavía.</li>{% endfor %}
+  </ul>
+</div>
+
+<div class="modal fade" id="modalNuevo" tabindex="-1" aria-labelledby="modalNuevoTitulo" aria-hidden="true">
+  <div class="modal-dialog">
+    <form method="post" class="modal-content" novalidate>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="modal-header">
+        <h2 class="modal-title h5" id="modalNuevoTitulo">Nuevo registro · {{ titulo }}</h2>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+      </div>
+      <div class="modal-body">
+        <label class="form-label" for="nombre">Nombre *</label>
+        <input class="form-control {{ 'is-invalid' if errores.get('nombre') }}" id="nombre" name="nombre" value="{{ valores.get('nombre', '') if valores else '' }}" maxlength="100">
+        {% if errores.get('nombre') %}<div class="invalid-feedback d-block">{{ errores['nombre'] }}</div>{% else %}<div class="form-text">Entre 2 y 100 caracteres.</div>{% endif %}
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+        <button type="submit" class="btn btn-success">Agregar</button>
+      </div>
+    </form>
   </div>
 </div>
+{% if abrir_modal %}
+<script>document.addEventListener('DOMContentLoaded', function () {
+  new bootstrap.Modal(document.getElementById('modalNuevo')).show();
+});</script>
+{% endif %}
 {% endblock %}
