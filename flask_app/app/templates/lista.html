@@ -2,7 +2,7 @@
 {% block contenido %}
 <div class="d-flex justify-content-between align-items-center mb-3">
   <h1 class="h3 mb-0">{{ titulo }}{% if archivado %} · archivados{% endif %}</h1>
-  {% if not archivado %}
+  {% if not archivado and g.usuario['perfil'] != 'auditor' %}
   <a class="btn btn-success" href="{{ url_for('documentos.nuevo', tipo=tipo) }}">+ Nuevo</a>
   {% endif %}
 </div>

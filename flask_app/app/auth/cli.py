@@ -13,7 +13,7 @@ from ..modelos import usuarios
 def crear_admin(usuario, clave):
     """Crea un usuario administrador."""
     try:
-        usuarios.crear(usuario, clave, es_admin=True)
+        usuarios.crear(usuario, clave, perfil=usuarios.ADMINISTRADOR)
     except ValueError as error:
         raise click.ClickException(str(error))
     except sqlite3.IntegrityError:

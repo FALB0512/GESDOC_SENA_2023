@@ -20,7 +20,7 @@
         <a class="nav-link" href="{{ url_for('documentos.lista', tipo='recibido', archivado=1) }}">Archivados</a>
         <a class="nav-link" href="{{ url_for('documentos.lista', tipo='enviado') }}">Enviados</a>
         <a class="nav-link" href="{{ url_for('documentos.lista', tipo='otros') }}">Otros radicados</a>
-        {% if g.usuario['es_admin'] %}
+        {% if g.usuario['perfil'] == 'administrador' %}
         <a class="nav-link" href="{{ url_for('admin.catalogo', tabla='ciudad') }}">Catálogos</a>
         <a class="nav-link" href="{{ url_for('admin.gestion_usuarios') }}">Usuarios</a>
         {% endif %}

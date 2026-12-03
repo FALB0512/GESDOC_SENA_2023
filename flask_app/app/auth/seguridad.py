@@ -35,13 +35,22 @@ def login_requerido(vista):
     return envoltorio
 
 
-def admin_requerido(vista):
-    @wraps(vista)
-    def envoltorio(*args, **kwargs):
-        if g.get("usuario") is None:
-            return redirect(url_for("auth.login", siguiente=request.path))
-        if not g.usuario["es_admin"]:
-            abort(403)
-        return vista(*args, **kwargs)
+def perfil_requerido(*perfiles):
+    """Permite la vista solo a los perfiles indicados; el resto recibe 403."""
 
-    return envoltorio
+    def decorador(vista):
+        @wraps(vista)
+        def envoltorio(*args, **kwargs):
+            if g.get("usuario") is None:
+                return redirect(url_for("auth.login", siguiente=request.path))
+            if g.usuario["perfil"] not in perfiles:
+                abort(403)
+            return vista(*args, **kwargs)
+
+        return envoltorio
+
+    return decorador
+
+
+def admin_requerido(vista):
+    return perfil_requerido("administrador")(vista)

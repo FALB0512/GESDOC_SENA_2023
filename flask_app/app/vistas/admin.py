@@ -37,7 +37,7 @@ def gestion_usuarios():
                 nombre=request.form.get("nombre", "").strip(),
                 apellido=request.form.get("apellido", "").strip(),
                 correo=request.form.get("correo", "").strip(),
-                es_admin=request.form.get("es_admin") == "1",
+                perfil=request.form.get("perfil", usuarios.RADICADOR),
             )
             flash("Usuario creado.", "success")
         except sqlite3.IntegrityError:

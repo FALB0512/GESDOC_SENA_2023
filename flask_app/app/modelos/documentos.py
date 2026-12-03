@@ -108,6 +108,8 @@ def responder(recibido_id, datos, usuario):
 
     Solo el destinatario del recibido (o un administrador) puede responderlo.
     """
+    if not usuarios.puede_radicar(usuario):
+        raise PermissionError("Su perfil no permite radicar documentos.")
     recibido = obtener_autorizado("recibido", recibido_id, usuario)
     if recibido is None:
         raise PermissionError("No tiene acceso a ese documento recibido.")
@@ -142,7 +144,7 @@ def obtener_autorizado(tipo, documento_id, usuario):
     fila = obtener(tipo, documento_id)
     if fila is None:
         return None
-    if usuario["es_admin"] or fila[_config(tipo)["dueno"]] == usuario["id"]:
+    if usuarios.puede_ver_todo(usuario) or fila[_config(tipo)["dueno"]] == usuario["id"]:
         return fila
     return None
 

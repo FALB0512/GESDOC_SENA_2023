@@ -2,7 +2,7 @@ from flask import (Blueprint, abort, current_app, flash, g, redirect, render_tem
                    request, send_from_directory, url_for)
 
 from ..archivos import guardar_pdf
-from ..auth.seguridad import login_requerido
+from ..auth.seguridad import login_requerido, perfil_requerido
 from ..modelos import catalogos, documentos as D, usuarios
 
 bp = Blueprint("documentos", __name__, url_prefix="/documentos")
@@ -135,14 +135,14 @@ def lista(tipo):
     archivado = None
     if tipo == "recibido":
         archivado = request.args.get("archivado") == "1"
-    usuario_id = None if g.usuario["es_admin"] else g.usuario["id"]
+    usuario_id = None if usuarios.puede_ver_todo(g.usuario) else g.usuario["id"]
     filas = D.listar(tipo, usuario_id, archivado=archivado)
     return render_template("lista.html", titulo=TITULOS[tipo], tipo=tipo, filas=filas,
                            columnas=COLUMNAS[tipo], etiquetas=ETIQUETAS, archivado=archivado)
 
 
 @bp.route("/<tipo>/nuevo", methods=["GET", "POST"])
-@login_requerido
+@perfil_requerido(usuarios.RADICADOR, usuarios.ADMINISTRADOR)
 def nuevo(tipo):
     _tipo_valido(tipo)
     valores = {}
@@ -188,7 +188,7 @@ def pdf(tipo, documento_id):
 
 
 @bp.route("/recibido/<int:documento_id>/responder", methods=["GET", "POST"])
-@login_requerido
+@perfil_requerido(usuarios.RADICADOR, usuarios.ADMINISTRADOR)
 def responder(documento_id):
     recibido = D.obtener_autorizado("recibido", documento_id, g.usuario)
     if recibido is None:

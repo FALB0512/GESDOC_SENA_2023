@@ -22,7 +22,8 @@ CREATE TABLE IF NOT EXISTS usuario (
     nombre TEXT NOT NULL DEFAULT '',
     apellido TEXT NOT NULL DEFAULT '',
     correo TEXT NOT NULL DEFAULT '',
-    es_admin INTEGER NOT NULL DEFAULT 0,
+    perfil TEXT NOT NULL DEFAULT 'radicador'
+        CHECK (perfil IN ('radicador', 'administrador', 'auditor')),
     activo INTEGER NOT NULL DEFAULT 1
 );
 
