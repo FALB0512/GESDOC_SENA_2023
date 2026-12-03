@@ -1,8 +1,15 @@
-from flask import Blueprint, jsonify
+from flask import Blueprint, jsonify, render_template
 
+from .auth.seguridad import login_requerido
 from .db import get_db
 
 bp = Blueprint("principal", __name__)
+
+
+@bp.get("/")
+@login_requerido
+def inicio():
+    return render_template("inicio.html")
 
 
 @bp.get("/salud")
