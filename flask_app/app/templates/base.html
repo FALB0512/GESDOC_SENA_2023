@@ -21,6 +21,9 @@
         <a class="nav-link" href="{{ url_for('documentos.lista', tipo='otros') }}">Otros documentos</a>
         <a class="nav-link" href="{{ url_for('documentos.lista', tipo='recibido', archivado=1) }}">Archivados</a>
         {% if g.usuario['perfil'] != 'auditor' %}
+        <a class="nav-link" href="{{ url_for('documentos.mis_radicados') }}">Mis radicados</a>
+        {% endif %}
+        {% if g.usuario['perfil'] != 'auditor' %}
         <div class="nav-item dropdown">
           <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">Radicar</a>
           <ul class="dropdown-menu">

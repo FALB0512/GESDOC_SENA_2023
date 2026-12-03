@@ -70,6 +70,8 @@ CREATE TABLE IF NOT EXISTS documento_recibido (
     correo_destinatario TEXT NOT NULL,
     observaciones TEXT,
     archivado INTEGER NOT NULL DEFAULT 0,
+    radicado_por_id INTEGER REFERENCES usuario(id) ON DELETE SET NULL,
+    gestion TEXT CHECK (gestion IN ('revision', 'informativo', 'respuesta')),
     respuesta_enviado_id INTEGER REFERENCES documento_enviado(id) ON DELETE SET NULL
 );
 
@@ -86,5 +88,22 @@ CREATE TABLE IF NOT EXISTS otros_radicados (
     anexos INTEGER NOT NULL DEFAULT 0,
     dependencia_id INTEGER REFERENCES dependencia(id) ON DELETE SET NULL,
     archivo_pdf TEXT NOT NULL,
-    correo_destinatario TEXT NOT NULL
+    correo_destinatario TEXT NOT NULL,
+    radicado_por_id INTEGER REFERENCES usuario(id) ON DELETE SET NULL,
+    gestion TEXT CHECK (gestion IN ('revision', 'informativo', 'respuesta')),
+    archivado INTEGER NOT NULL DEFAULT 0
 );
+
+-- Trazabilidad: cada gestión, traslado o finalización de un llegado u otro documento
+CREATE TABLE IF NOT EXISTS movimiento (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    tipo_documento TEXT NOT NULL CHECK (tipo_documento IN ('recibido', 'otros')),
+    documento_id INTEGER NOT NULL,
+    usuario_id INTEGER NOT NULL REFERENCES usuario(id) ON DELETE CASCADE,
+    accion TEXT NOT NULL CHECK (accion IN ('revision', 'informativo', 'respuesta', 'traslado', 'finalizado')),
+    destinatario_id INTEGER REFERENCES usuario(id) ON DELETE SET NULL,
+    observacion TEXT,
+    fecha TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
+);
+
+CREATE INDEX IF NOT EXISTS idx_movimiento_documento ON movimiento (tipo_documento, documento_id);

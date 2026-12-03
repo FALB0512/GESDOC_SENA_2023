@@ -17,7 +17,7 @@ DOCUMENTOS = {
             "fecha_creacion_documento", "nombre_entidad_persona", "asunto",
             "tipo_documento_id", "radicado_origen", "contenido", "anexos",
             "ciudad_id", "dependencia_id", "destinatario_id", "prioridad",
-            "archivo_pdf", "correo_destinatario", "observaciones",
+            "archivo_pdf", "correo_destinatario", "observaciones", "radicado_por_id",
         ),
     },
     "enviado": {
@@ -37,10 +37,12 @@ DOCUMENTOS = {
         "campos": (
             "nombre_remitente", "funcionario_destino_id", "radicado_origen",
             "tipo_documento_id", "prioridad", "ciudad_id", "anexos",
-            "dependencia_id", "archivo_pdf", "correo_destinatario",
+            "dependencia_id", "archivo_pdf", "correo_destinatario", "radicado_por_id",
         ),
     },
 }
+
+GESTIONES = {"revision": "Para revisión", "informativo": "Informativo", "respuesta": "Para respuesta"}
 
 
 def _config(tipo):
@@ -111,7 +113,7 @@ def responder(recibido_id, datos, usuario):
     if not usuarios.puede_radicar(usuario):
         raise PermissionError("Su perfil no permite radicar documentos.")
     recibido = obtener_autorizado("recibido", recibido_id, usuario)
-    if recibido is None:
+    if recibido is None or not puede_gestionar("recibido", recibido, usuario):
         raise PermissionError("No tiene acceso a ese documento recibido.")
     if recibido["respuesta_enviado_id"] is not None:
         raise ValueError("Ese documento ya tiene una respuesta.")
@@ -140,13 +142,128 @@ def obtener(tipo, documento_id):
 
 
 def obtener_autorizado(tipo, documento_id, usuario):
-    """Devuelve el documento solo si el usuario es su dueño o administrador."""
+    """Devuelve el documento si el usuario puede verlo: administrador, auditor,
+    su dueño actual o quien lo radicó (para seguir su trazabilidad)."""
     fila = obtener(tipo, documento_id)
     if fila is None:
         return None
-    if usuarios.puede_ver_todo(usuario) or fila[_config(tipo)["dueno"]] == usuario["id"]:
+    if (usuarios.puede_ver_todo(usuario)
+            or fila[_config(tipo)["dueno"]] == usuario["id"]
+            or ("radicado_por_id" in fila.keys() and fila["radicado_por_id"] == usuario["id"])):
         return fila
     return None
+
+
+def puede_gestionar(tipo, fila, usuario):
+    """Gestionar, trasladar o responder: el dueño actual o un administrador.
+    El auditor y quien solo radicó el documento no pueden actuar sobre él."""
+    if usuario["perfil"] == usuarios.ADMINISTRADOR:
+        return True
+    if usuario["perfil"] == usuarios.AUDITOR:
+        return False
+    return fila[_config(tipo)["dueno"]] == usuario["id"]
+
+
+def _movimiento(tipo, documento_id, usuario_id, accion, observacion=None, destinatario_id=None):
+    get_db().execute(
+        "INSERT INTO movimiento (tipo_documento, documento_id, usuario_id, accion, "
+        "destinatario_id, observacion) VALUES (?, ?, ?, ?, ?, ?)",
+        (tipo, documento_id, usuario_id, accion, destinatario_id, observacion),
+    )
+
+
+def _documento_gestionable(tipo, documento_id, usuario):
+    """Documento activo sobre el que el usuario puede actuar, o error."""
+    if tipo not in ("recibido", "otros"):
+        raise ValueError("Solo los llegados y otros documentos se gestionan.")
+    fila = obtener_autorizado(tipo, documento_id, usuario)
+    if fila is None or not puede_gestionar(tipo, fila, usuario):
+        raise PermissionError("No tiene permiso para gestionar este documento.")
+    if fila["archivado"]:
+        raise ValueError("El documento está finalizado o archivado.")
+    return fila
+
+
+def gestionar(tipo, documento_id, accion, observacion, usuario):
+    """Marca la gestión del documento (revisión, informativo o para respuesta)."""
+    if accion not in GESTIONES:
+        raise ValueError("La gestión seleccionada no es válida.")
+    _documento_gestionable(tipo, documento_id, usuario)
+    db = get_db()
+    try:
+        db.execute(f"UPDATE {_config(tipo)['tabla']} SET gestion = ? WHERE id = ?",
+                   (accion, documento_id))
+        _movimiento(tipo, documento_id, usuario["id"], accion, observacion)
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise
+
+
+def trasladar(tipo, documento_id, destino_id, observacion, usuario):
+    """Pasa el documento a otro usuario activo; queda registrado en su trazabilidad."""
+    fila = _documento_gestionable(tipo, documento_id, usuario)
+    if not observacion:
+        raise ValueError("Indique el motivo del traslado.")
+    destino = usuarios.obtener(destino_id) if destino_id else None
+    if destino is None or not destino["activo"]:
+        raise ValueError("Seleccione un funcionario activo como destino.")
+    if destino["id"] == fila[_config(tipo)["dueno"]]:
+        raise ValueError("El documento ya está asignado a ese funcionario.")
+    db = get_db()
+    try:
+        db.execute(
+            f"UPDATE {_config(tipo)['tabla']} SET {_config(tipo)['dueno']} = ?, gestion = NULL WHERE id = ?",
+            (destino["id"], documento_id),
+        )
+        _movimiento(tipo, documento_id, usuario["id"], "traslado", observacion, destino["id"])
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise
+
+
+def finalizar(tipo, documento_id, observacion, usuario):
+    """Saca el documento de la bandeja sin cambiar sus registros."""
+    _documento_gestionable(tipo, documento_id, usuario)
+    db = get_db()
+    try:
+        db.execute(f"UPDATE {_config(tipo)['tabla']} SET archivado = 1 WHERE id = ?", (documento_id,))
+        _movimiento(tipo, documento_id, usuario["id"], "finalizado", observacion)
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise
+
+
+def historial(tipo, documento_id):
+    """Trazabilidad del documento, de la más reciente a la más antigua."""
+    return get_db().execute(
+        "SELECT m.accion, m.observacion, m.fecha, "
+        "a.username AS actor, a.nombre AS actor_nombre, a.apellido AS actor_apellido, "
+        "d.username AS destino, d.nombre AS destino_nombre, d.apellido AS destino_apellido "
+        "FROM movimiento m "
+        "JOIN usuario a ON a.id = m.usuario_id "
+        "LEFT JOIN usuario d ON d.id = m.destinatario_id "
+        "WHERE m.tipo_documento = ? AND m.documento_id = ? ORDER BY m.id DESC",
+        (tipo, documento_id),
+    ).fetchall()
+
+
+def radicados_por(usuario):
+    """Llegados y otros documentos que radicó el usuario, sin importar a quién se asignaron."""
+    return get_db().execute(
+        "SELECT * FROM ("
+        "SELECT 'recibido' AS tipo, id, numero_radicado, fecha_recibido, "
+        "nombre_entidad_persona AS origen, asunto AS resumen, prioridad, gestion, archivado "
+        "FROM documento_recibido WHERE radicado_por_id = :uid "
+        "UNION ALL "
+        "SELECT 'otros', id, numero_radicado, fecha_recibido, nombre_remitente, "
+        "radicado_origen, prioridad, gestion, archivado "
+        "FROM otros_radicados WHERE radicado_por_id = :uid"
+        ") ORDER BY fecha_recibido DESC, numero_radicado DESC",
+        {"uid": usuario["id"]},
+    ).fetchall()
 
 
 def listar(tipo, usuario_id=None, archivado=None):
@@ -178,15 +295,16 @@ def bandeja(usuario):
     """
     global_ = usuarios.puede_ver_todo(usuario)
     filtro_llegados = "" if global_ else " AND destinatario_id = :uid"
-    filtro_otros = "" if global_ else " WHERE funcionario_destino_id = :uid"
+    filtro_otros = " AND funcionario_destino_id = :uid" if not global_ else ""
     sql = (
         "SELECT * FROM ("
         "SELECT 'recibido' AS tipo, id, numero_radicado, fecha_recibido, "
-        "nombre_entidad_persona AS origen, asunto AS resumen, prioridad "
+        "nombre_entidad_persona AS origen, asunto AS resumen, prioridad, gestion "
         f"FROM documento_recibido WHERE archivado = 0{filtro_llegados} "
         "UNION ALL "
         "SELECT 'otros', id, numero_radicado, fecha_recibido, "
-        f"nombre_remitente, radicado_origen, prioridad FROM otros_radicados{filtro_otros}"
+        "nombre_remitente, radicado_origen, prioridad, gestion "
+        f"FROM otros_radicados WHERE archivado = 0{filtro_otros}"
         ") ORDER BY fecha_recibido DESC, numero_radicado DESC"
     )
     return get_db().execute(sql, {"uid": usuario["id"]}).fetchall()

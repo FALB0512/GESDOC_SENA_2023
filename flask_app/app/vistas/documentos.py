@@ -111,10 +111,19 @@ def _leer_formulario(tipo):
     return datos
 
 
+def _nombre_usuario(usuario_id):
+    u = usuarios.obtener(usuario_id) if usuario_id else None
+    if u is None:
+        return "—"
+    return f"{u['nombre']} {u['apellido']}".strip() or u["username"]
+
+
 def _filas_detalle(tipo, doc):
     filas = [("Radicado", doc["numero_radicado"]), ("Fecha de registro", doc[FECHA[tipo]])]
-    if tipo == "recibido":
+    if tipo in ("recibido", "otros"):
         filas.append(("Estado", "Archivado" if doc["archivado"] else "Activo"))
+        filas.append(("Gestión", D.GESTIONES.get(doc["gestion"], "Sin gestionar")))
+        filas.append(("Radicado por", _nombre_usuario(doc["radicado_por_id"])))
     for nombre, etiqueta, control in CAMPOS[tipo]:
         if control == "pdf":
             continue
@@ -133,7 +142,15 @@ def _filas_detalle(tipo, doc):
 def ver_bandeja():
     filas = D.bandeja(g.usuario)
     return render_template("bandeja.html", titulo="Bandeja de entrada", filas=filas,
-                           etiquetas={"recibido": "LL", "otros": "OT"})
+                           etiquetas={"recibido": "LL", "otros": "OT"}, subtitulo="pendientes")
+
+
+@bp.get("/mis-radicados")
+@perfil_requerido(usuarios.RADICADOR, usuarios.ADMINISTRADOR)
+def mis_radicados():
+    filas = D.radicados_por(g.usuario)
+    return render_template("bandeja.html", titulo="Mis radicados", filas=filas,
+                           etiquetas={"recibido": "LL", "otros": "OT"}, subtitulo="radicados por usted")
 
 
 @bp.get("/<tipo>")
@@ -157,6 +174,8 @@ def nuevo(tipo):
     if request.method == "POST":
         try:
             datos = _leer_formulario(tipo)
+            if tipo in ("recibido", "otros"):
+                datos["radicado_por_id"] = g.usuario["id"]
             llegado = None
             if tipo == "enviado":
                 datos["remitente_id"] = g.usuario["id"]
@@ -206,9 +225,63 @@ def detalle(tipo, documento_id):
     if tipo == "recibido" and doc["respuesta_enviado_id"]:
         respuesta = D.obtener("enviado", doc["respuesta_enviado_id"])
     llegado = D.llegado_de_despacho(documento_id) if tipo == "enviado" else None
+    gestionable = False
+    historial = []
+    destinos = []
+    if tipo in ("recibido", "otros"):
+        historial = D.historial(tipo, documento_id)
+        gestionable = not doc["archivado"] and D.puede_gestionar(tipo, doc, g.usuario)
+        if gestionable:
+            destinos = [u for u in usuarios.listar_activos() if u["id"] != doc[D.DOCUMENTOS[tipo]["dueno"]]]
     return render_template("detalle.html", titulo=TITULOS_SINGULAR[tipo].capitalize(),
                            tipo=tipo, doc=doc, filas=_filas_detalle(tipo, doc),
-                           respuesta=respuesta, llegado=llegado)
+                           respuesta=respuesta, llegado=llegado, historial=historial,
+                           gestionable=gestionable, destinos=destinos, gestiones=D.GESTIONES)
+
+
+@bp.post("/<tipo>/<int:documento_id>/gestionar")
+@perfil_requerido(usuarios.RADICADOR, usuarios.ADMINISTRADOR)
+def gestionar(tipo, documento_id):
+    _tipo_valido(tipo)
+    try:
+        D.gestionar(tipo, documento_id, request.form.get("accion", ""),
+                    request.form.get("observacion", "").strip() or None, g.usuario)
+        flash("Gestión registrada.", "success")
+    except PermissionError:
+        abort(403)
+    except ValueError as error:
+        flash(str(error), "danger")
+    return redirect(url_for("documentos.detalle", tipo=tipo, documento_id=documento_id))
+
+
+@bp.post("/<tipo>/<int:documento_id>/trasladar")
+@perfil_requerido(usuarios.RADICADOR, usuarios.ADMINISTRADOR)
+def trasladar(tipo, documento_id):
+    _tipo_valido(tipo)
+    destino = request.form.get("destino_id", "")
+    try:
+        D.trasladar(tipo, documento_id, int(destino) if destino.isdigit() else None,
+                    request.form.get("observacion", "").strip() or None, g.usuario)
+        flash("Documento trasladado. Quedó registrado en su trazabilidad.", "success")
+    except PermissionError:
+        abort(403)
+    except ValueError as error:
+        flash(str(error), "danger")
+    return redirect(url_for("documentos.detalle", tipo=tipo, documento_id=documento_id))
+
+
+@bp.post("/<tipo>/<int:documento_id>/finalizar")
+@perfil_requerido(usuarios.RADICADOR, usuarios.ADMINISTRADOR)
+def finalizar(tipo, documento_id):
+    _tipo_valido(tipo)
+    try:
+        D.finalizar(tipo, documento_id, request.form.get("observacion", "").strip() or None, g.usuario)
+        flash("Documento finalizado y retirado de la bandeja.", "success")
+    except PermissionError:
+        abort(403)
+    except ValueError as error:
+        flash(str(error), "danger")
+    return redirect(url_for("documentos.detalle", tipo=tipo, documento_id=documento_id))
 
 
 @bp.get("/<tipo>/<int:documento_id>/pdf")
@@ -228,6 +301,8 @@ def responder(documento_id):
     recibido = D.obtener_autorizado("recibido", documento_id, g.usuario)
     if recibido is None:
         abort(404)
+    if not D.puede_gestionar("recibido", recibido, g.usuario):
+        abort(403)
     if recibido["respuesta_enviado_id"]:
         flash("Este documento ya tiene respuesta.", "warning")
         return redirect(url_for("documentos.detalle", tipo="recibido", documento_id=documento_id))

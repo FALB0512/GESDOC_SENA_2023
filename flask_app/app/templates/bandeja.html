@@ -2,7 +2,7 @@
 {% block contenido %}
 <div class="d-flex justify-content-between align-items-center mb-3">
   <h1 class="h3 mb-0">{{ titulo }}</h1>
-  <span class="badge bg-success-subtle text-success-emphasis fs-6">{{ filas|length }} pendientes</span>
+  <span class="badge bg-success-subtle text-success-emphasis fs-6">{{ filas|length }} {{ subtitulo }}</span>
 </div>
 <div class="card shadow-sm">
   <div class="table-responsive">
@@ -15,6 +15,7 @@
           <th>Origen</th>
           <th>Asunto / referencia</th>
           <th>Prioridad</th>
+          <th>Gestión</th>
           <th></th>
         </tr>
       </thead>
@@ -27,12 +28,19 @@
           <td>{{ fila['origen'] }}</td>
           <td>{{ fila['resumen'] }}</td>
           <td><span class="badge {{ {'Alta': 'bg-danger', 'Media': 'bg-warning text-dark', 'Baja': 'bg-secondary'}.get(fila['prioridad'], 'bg-secondary') }}">{{ fila['prioridad'] }}</span></td>
+          <td>
+            {% if fila['archivado'] is defined and fila['archivado'] %}
+              <span class="badge bg-dark">Finalizado</span>
+            {% else %}
+              <span class="small text-muted">{{ {'revision': 'Para revisión', 'informativo': 'Informativo', 'respuesta': 'Para respuesta'}.get(fila['gestion'], 'Sin gestionar') }}</span>
+            {% endif %}
+          </td>
           <td class="text-end">
             <a class="btn btn-sm btn-outline-success" href="{{ url_for('documentos.detalle', tipo=fila['tipo'], documento_id=fila['id']) }}">Abrir</a>
           </td>
         </tr>
         {% else %}
-        <tr><td colspan="7" class="text-center text-muted py-5">Su bandeja está vacía. No tiene documentos pendientes.</td></tr>
+        <tr><td colspan="8" class="text-center text-muted py-5">No hay documentos para mostrar.</td></tr>
         {% endfor %}
       </tbody>
     </table>

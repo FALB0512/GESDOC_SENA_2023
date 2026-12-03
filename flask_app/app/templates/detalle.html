@@ -1,11 +1,18 @@
 {% extends "base.html" %}
+{% set acciones = {'revision': 'Para revisión', 'informativo': 'Informativo', 'respuesta': 'Para respuesta',
+                   'traslado': 'Trasladado', 'finalizado': 'Finalizado'} %}
 {% block contenido %}
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
   <h1 class="h3 mb-0">{{ titulo }} · {{ doc['numero_radicado'] }}</h1>
-  <div class="d-flex gap-2">
-    <a class="btn btn-outline-secondary" href="{{ url_for('documentos.lista', tipo=tipo) }}">Volver</a>
+  <div class="d-flex flex-wrap gap-2">
+    <a class="btn btn-outline-secondary" href="{{ url_for('documentos.lista', tipo=tipo) if tipo == 'enviado' or tipo == 'otros' else url_for('documentos.ver_bandeja') }}">Volver</a>
     <a class="btn btn-outline-success" target="_blank" href="{{ url_for('documentos.pdf', tipo=tipo, documento_id=doc['id']) }}">Ver PDF</a>
-    {% if tipo == 'recibido' and not doc['respuesta_enviado_id'] and g.usuario['perfil'] != 'auditor' %}
+    {% if gestionable %}
+    <button class="btn btn-outline-success" data-bs-toggle="modal" data-bs-target="#modalGestion">Gestionar</button>
+    <button class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#modalTraslado">Trasladar</button>
+    <button class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#modalFinalizar">Finalizar</button>
+    {% endif %}
+    {% if tipo == 'recibido' and not doc['respuesta_enviado_id'] and gestionable %}
     <a class="btn btn-success" href="{{ url_for('documentos.responder', documento_id=doc['id']) }}">Responder</a>
     {% endif %}
   </div>
@@ -22,14 +29,119 @@
   <a href="{{ url_for('documentos.detalle', tipo='enviado', documento_id=respuesta['id']) }}">{{ respuesta['numero_radicado'] }}</a>.
 </div>
 {% endif %}
-<div class="card shadow-sm">
-  <div class="card-body p-4">
-    <dl class="row mb-0">
-      {% for etiqueta, valor in filas %}
-      <dt class="col-sm-3 text-muted">{{ etiqueta }}</dt>
-      <dd class="col-sm-9">{{ valor if valor not in [None, ''] else '—' }}</dd>
-      {% endfor %}
-    </dl>
+<div class="row g-4">
+  <div class="col-lg-7">
+    <div class="card shadow-sm h-100">
+      <div class="card-body p-4">
+        <dl class="row mb-0">
+          {% for etiqueta, valor in filas %}
+          <dt class="col-sm-4 text-muted">{{ etiqueta }}</dt>
+          <dd class="col-sm-8">{{ valor if valor not in [None, ''] else '—' }}</dd>
+          {% endfor %}
+        </dl>
+      </div>
+    </div>
+  </div>
+  {% if historial is defined and tipo in ['recibido', 'otros'] %}
+  <div class="col-lg-5">
+    <div class="card shadow-sm h-100">
+      <div class="card-header bg-white fw-semibold">Trazabilidad</div>
+      <ul class="list-group list-group-flush">
+        {% for m in historial %}
+        <li class="list-group-item">
+          <div class="d-flex justify-content-between">
+            <span class="fw-semibold">{{ acciones.get(m['accion'], m['accion']) }}</span>
+            <small class="text-muted">{{ m['fecha'] }}</small>
+          </div>
+          <div class="small">
+            por <strong>{{ m['actor_nombre'] or m['actor'] }} {{ m['actor_apellido'] or '' }}</strong>
+            {% if m['destino'] %} → <strong>{{ m['destino_nombre'] or m['destino'] }} {{ m['destino_apellido'] or '' }}</strong>{% endif %}
+          </div>
+          {% if m['observacion'] %}<div class="small text-muted mt-1">{{ m['observacion'] }}</div>{% endif %}
+        </li>
+        {% else %}
+        <li class="list-group-item text-muted">Sin movimientos registrados.</li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+  {% endif %}
+</div>
+
+{% if gestionable %}
+<!-- Modal: gestionar -->
+<div class="modal fade" id="modalGestion" tabindex="-1" aria-labelledby="modalGestionTitulo" aria-hidden="true">
+  <div class="modal-dialog">
+    <form method="post" action="{{ url_for('documentos.gestionar', tipo=tipo, documento_id=doc['id']) }}" class="modal-content">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="modal-header">
+        <h2 class="modal-title h5" id="modalGestionTitulo">Gestionar documento</h2>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+      </div>
+      <div class="modal-body">
+        <label class="form-label" for="accion">Gestión *</label>
+        <select class="form-select mb-3" id="accion" name="accion" required>
+          <option value="">Seleccione…</option>
+          {% for clave, texto in gestiones.items() %}<option value="{{ clave }}">{{ texto }}</option>{% endfor %}
+        </select>
+        <label class="form-label" for="obs-gestion">Observación</label>
+        <textarea class="form-control" id="obs-gestion" name="observacion" rows="3"></textarea>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+        <button type="submit" class="btn btn-success">Guardar gestión</button>
+      </div>
+    </form>
   </div>
 </div>
+
+<!-- Modal: trasladar -->
+<div class="modal fade" id="modalTraslado" tabindex="-1" aria-labelledby="modalTrasladoTitulo" aria-hidden="true">
+  <div class="modal-dialog">
+    <form method="post" action="{{ url_for('documentos.trasladar', tipo=tipo, documento_id=doc['id']) }}" class="modal-content">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="modal-header">
+        <h2 class="modal-title h5" id="modalTrasladoTitulo">Trasladar documento</h2>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+      </div>
+      <div class="modal-body">
+        <label class="form-label" for="destino_id">Funcionario destino *</label>
+        <select class="form-select mb-3" id="destino_id" name="destino_id" required>
+          <option value="">Seleccione…</option>
+          {% for u in destinos %}<option value="{{ u['id'] }}">{{ (u['nombre'] ~ ' ' ~ u['apellido'])|trim or u['username'] }} ({{ u['username'] }})</option>{% endfor %}
+        </select>
+        <label class="form-label" for="obs-traslado">Motivo del traslado *</label>
+        <textarea class="form-control" id="obs-traslado" name="observacion" rows="3" required></textarea>
+        <div class="form-text">Quedará registrado en la trazabilidad del documento.</div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+        <button type="submit" class="btn btn-primary">Trasladar</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Modal: finalizar -->
+<div class="modal fade" id="modalFinalizar" tabindex="-1" aria-labelledby="modalFinalizarTitulo" aria-hidden="true">
+  <div class="modal-dialog">
+    <form method="post" action="{{ url_for('documentos.finalizar', tipo=tipo, documento_id=doc['id']) }}" class="modal-content">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="modal-header">
+        <h2 class="modal-title h5" id="modalFinalizarTitulo">Finalizar documento</h2>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+      </div>
+      <div class="modal-body">
+        <p>El documento saldrá de su bandeja y pasará a finalizados. Esta acción queda registrada.</p>
+        <label class="form-label" for="obs-final">Observación</label>
+        <textarea class="form-control" id="obs-final" name="observacion" rows="2"></textarea>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+        <button type="submit" class="btn btn-danger">Finalizar</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endif %}
 {% endblock %}
