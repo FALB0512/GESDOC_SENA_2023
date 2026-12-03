@@ -5,7 +5,7 @@
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
   <h1 class="h3 mb-0">{{ titulo }} · {{ doc['numero_radicado'] }}</h1>
   <div class="d-flex flex-wrap gap-2">
-    <a class="btn btn-outline-secondary" href="{{ url_for('documentos.lista', tipo=tipo) if tipo == 'enviado' or tipo == 'otros' else url_for('documentos.ver_bandeja') }}">Volver</a>
+    <a class="btn btn-outline-secondary" href="{{ url_for('documentos.general') }}">Volver</a>
     <a class="btn btn-outline-success" target="_blank" href="{{ url_for('documentos.pdf', tipo=tipo, documento_id=doc['id']) }}">Ver PDF</a>
     {% if gestionable %}
     <button class="btn btn-outline-success" data-bs-toggle="modal" data-bs-target="#modalGestion">Gestionar</button>
@@ -42,30 +42,33 @@
       </div>
     </div>
   </div>
-  {% if historial is defined and tipo in ['recibido', 'otros'] %}
   <div class="col-lg-5">
     <div class="card shadow-sm h-100">
       <div class="card-header bg-white fw-semibold">Trazabilidad</div>
       <ul class="list-group list-group-flush">
-        {% for m in historial %}
+        {% for e in traza %}
         <li class="list-group-item">
           <div class="d-flex justify-content-between">
-            <span class="fw-semibold">{{ acciones.get(m['accion'], m['accion']) }}</span>
-            <small class="text-muted">{{ m['fecha'] }}</small>
+            <span class="fw-semibold">{{ e['titulo'] }}</span>
+            <small class="text-muted">{{ e['fecha'] }}</small>
           </div>
           <div class="small">
-            por <strong>{{ m['actor_nombre'] or m['actor'] }} {{ m['actor_apellido'] or '' }}</strong>
-            {% if m['destino'] %} → <strong>{{ m['destino_nombre'] or m['destino'] }} {{ m['destino_apellido'] or '' }}</strong>{% endif %}
+            por <strong>{{ e['actor'] }}</strong>
+            {% if e['destino'] %} → <strong>{{ e['destino'] }}</strong>{% endif %}
           </div>
-          {% if m['observacion'] %}<div class="small text-muted mt-1">{{ m['observacion'] }}</div>{% endif %}
+          {% if e['observacion'] %}<div class="small text-muted mt-1">{{ e['observacion'] }}</div>{% endif %}
         </li>
-        {% else %}
-        <li class="list-group-item text-muted">Sin movimientos registrados.</li>
         {% endfor %}
       </ul>
     </div>
   </div>
-  {% endif %}
+</div>
+<div class="card shadow-sm mt-4">
+  <div class="card-header bg-white fw-semibold d-flex justify-content-between align-items-center">
+    <span>Documento PDF</span>
+    <a class="small" target="_blank" href="{{ pdf_url }}">Abrir en otra pestaña</a>
+  </div>
+  <iframe src="{{ pdf_url }}" title="PDF del documento {{ doc['numero_radicado'] }}" class="w-100 border-0" style="height: 80vh;"></iframe>
 </div>
 
 {% if gestionable %}

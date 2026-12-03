@@ -288,6 +288,46 @@ def listar(tipo, usuario_id=None, archivado=None):
     return get_db().execute(sql, parametros).fetchall()
 
 
+def buscar_general(usuario, texto="", tipo="todos", estado="todos", limite=500):
+    """Todos los documentos visibles para el usuario, con búsqueda y filtros.
+
+    Administrador y auditor ven todo; los demás, lo que radicaron o tienen asignado.
+    """
+    global_ = usuarios.puede_ver_todo(usuario)
+    partes = []
+    if tipo in ("todos", "recibido"):
+        filtro = "" if global_ else " AND (destinatario_id = :uid OR radicado_por_id = :uid)"
+        if estado != "todos":
+            filtro += " AND archivado = " + ("1" if estado == "archivados" else "0")
+        partes.append(
+            "SELECT 'recibido' AS tipo, id, numero_radicado, fecha_recibido AS fecha, "
+            "nombre_entidad_persona AS origen, asunto, prioridad, archivado, gestion "
+            f"FROM documento_recibido WHERE 1=1{filtro}")
+    if tipo in ("todos", "enviado") and estado != "archivados":
+        filtro = "" if global_ else " AND remitente_id = :uid"
+        partes.append(
+            "SELECT 'enviado' AS tipo, id, numero_radicado, fecha_radicacion AS fecha, "
+            "nombre_destinatario AS origen, asunto, NULL AS prioridad, 0 AS archivado, NULL AS gestion "
+            f"FROM documento_enviado WHERE 1=1{filtro}")
+    if tipo in ("todos", "otros"):
+        filtro = "" if global_ else " AND (funcionario_destino_id = :uid OR radicado_por_id = :uid)"
+        if estado != "todos":
+            filtro += " AND archivado = " + ("1" if estado == "archivados" else "0")
+        partes.append(
+            "SELECT 'otros' AS tipo, id, numero_radicado, fecha_recibido AS fecha, "
+            "nombre_remitente AS origen, radicado_origen AS asunto, prioridad, archivado, gestion "
+            f"FROM otros_radicados WHERE 1=1{filtro}")
+    if not partes:
+        return []
+    sql = "SELECT * FROM (" + " UNION ALL ".join(partes) + ") WHERE 1=1"
+    parametros = {"uid": usuario["id"], "limite": limite}
+    if texto:
+        sql += " AND (numero_radicado LIKE :q OR origen LIKE :q OR asunto LIKE :q)"
+        parametros["q"] = f"%{texto}%"
+    sql += " ORDER BY fecha DESC, numero_radicado DESC LIMIT :limite"
+    return get_db().execute(sql, parametros).fetchall()
+
+
 def bandeja(usuario):
     """Documentos activos asignados al usuario: llegados sin archivar y otros radicados.
 

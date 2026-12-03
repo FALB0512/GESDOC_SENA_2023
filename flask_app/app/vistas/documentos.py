@@ -163,6 +163,49 @@ def _filas_detalle(tipo, doc):
     return filas
 
 
+TIPO_SIGLA = {"recibido": ("RE", "Recibido"), "enviado": ("EN", "Enviado"), "otros": ("OR", "Otro recibido")}
+ACCIONES_TEXTO = {"revision": "Marcado para revisión", "informativo": "Marcado como informativo",
+                  "respuesta": "Marcado para respuesta", "traslado": "Trasladado", "finalizado": "Finalizado"}
+
+
+@bp.get("/")
+@login_requerido
+def general():
+    texto = (request.args.get("q") or "").strip()[:100]
+    tipo = request.args.get("tipo", "todos")
+    estado = request.args.get("estado", "todos")
+    if tipo not in ("todos", *D.DOCUMENTOS) or estado not in ("todos", "activos", "archivados"):
+        abort(400)
+    filas = D.buscar_general(g.usuario, texto, tipo, estado)
+    contexto = dict(filas=filas, texto=texto, tipo=tipo, estado=estado, siglas=TIPO_SIGLA)
+    if request.args.get("parcial"):
+        return render_template("_documentos_tabla.html", **contexto)
+    return render_template("documentos.html", titulo="Documentos", **contexto)
+
+
+def _trazabilidad(tipo, doc, historial, respuesta, llegado):
+    """Eventos del documento en orden cronológico: radicación, gestiones y respuestas."""
+    quien = doc["radicado_por_id"] if tipo in ("recibido", "otros") else doc["remitente_id"]
+    eventos = [{"fecha": doc[FECHA[tipo]], "titulo": "Radicado", "actor": _nombre_usuario(quien),
+                "destino": None, "observacion": None}]
+    for m in reversed(historial):
+        eventos.append({
+            "fecha": m["fecha"], "titulo": ACCIONES_TEXTO.get(m["accion"], m["accion"]),
+            "actor": f"{m['actor_nombre'] or m['actor']} {m['actor_apellido'] or ''}".strip(),
+            "destino": (f"{m['destino_nombre'] or m['destino']} {m['destino_apellido'] or ''}".strip()
+                        if m["destino"] else None),
+            "observacion": m["observacion"]})
+    if respuesta is not None:
+        eventos.append({"fecha": respuesta["fecha_radicacion"],
+                        "titulo": f"Respondido con {respuesta['numero_radicado']}",
+                        "actor": _nombre_usuario(respuesta["remitente_id"]), "destino": None, "observacion": None})
+    if llegado is not None:
+        eventos.append({"fecha": doc["fecha_radicacion"],
+                        "titulo": f"Responde al recibido {llegado['numero_radicado']}",
+                        "actor": _nombre_usuario(doc["remitente_id"]), "destino": None, "observacion": None})
+    return eventos
+
+
 @bp.get("/bandeja")
 @login_requerido
 def ver_bandeja():
@@ -272,9 +315,10 @@ def detalle(tipo, documento_id):
         nuevo["qr"] = imagen_qr(url)
     return render_template("detalle.html", titulo=TITULOS_SINGULAR[tipo].capitalize(),
                            tipo=tipo, doc=doc, filas=_filas_detalle(tipo, doc),
-                           respuesta=respuesta, llegado=llegado, historial=historial,
+                           respuesta=respuesta, llegado=llegado,
+                           traza=_trazabilidad(tipo, doc, historial, respuesta, llegado),
                            gestionable=gestionable, destinos=destinos, gestiones=D.GESTIONES,
-                           nuevo=nuevo)
+                           nuevo=nuevo, pdf_url=url_for("documentos.pdf", tipo=tipo, documento_id=documento_id))
 
 
 @bp.post("/<tipo>/<int:documento_id>/gestionar")

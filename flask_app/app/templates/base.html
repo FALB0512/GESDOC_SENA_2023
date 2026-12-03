@@ -47,9 +47,7 @@
     <nav class="nav flex-column gap-1">
       <a class="nav-link {{ 'active' if ep == 'principal.inicio' }}" href="{{ url_for('principal.inicio') }}"><i class="bi bi-speedometer2 me-2"></i>Inicio</a>
       <a class="nav-link {{ 'active' if ep == 'documentos.ver_bandeja' }}" href="{{ url_for('documentos.ver_bandeja') }}"><i class="bi bi-inbox me-2"></i>Bandeja</a>
-      <a class="nav-link {{ 'active' if ep == 'documentos.lista' and tipo_actual == 'enviado' and not archivados }}" href="{{ url_for('documentos.lista', tipo='enviado') }}"><i class="bi bi-send me-2"></i>Enviados</a>
-      <a class="nav-link {{ 'active' if ep == 'documentos.lista' and tipo_actual == 'otros' and not archivados }}" href="{{ url_for('documentos.lista', tipo='otros') }}"><i class="bi bi-files me-2"></i>Otros recibidos</a>
-      <a class="nav-link {{ 'active' if ep == 'documentos.lista' and archivados }}" href="{{ url_for('documentos.lista', tipo='recibido', archivado=1) }}"><i class="bi bi-archive me-2"></i>Archivados</a>
+      <a class="nav-link {{ 'active' if ep == 'documentos.general' }}" href="{{ url_for('documentos.general') }}"><i class="bi bi-folder2 me-2"></i>Documentos</a>
       {% if perfil != 'auditor' %}
       <a class="nav-link {{ 'active' if ep == 'documentos.mis_radicados' }}" href="{{ url_for('documentos.mis_radicados') }}"><i class="bi bi-journal-text me-2"></i>Mis radicados</a>
 

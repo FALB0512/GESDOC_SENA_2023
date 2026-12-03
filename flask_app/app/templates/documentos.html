@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block contenido %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h1 class="h3 mb-0">{{ titulo }}</h1>
+</div>
+
+<form id="busqueda" class="row g-2 align-items-center mb-3" method="get" action="{{ url_for('documentos.general') }}">
+  <div class="col-lg-6">
+    <div class="input-group">
+      <span class="input-group-text bg-white"><i class="bi bi-search"></i></span>
+      <input type="search" class="form-control" name="q" value="{{ texto }}" autocomplete="off"
+             placeholder="Buscar por radicado, entidad o asunto…" autofocus>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <select class="form-select" name="tipo" aria-label="Tipo de radicación">
+      <option value="todos" {% if tipo == 'todos' %}selected{% endif %}>Todos los tipos</option>
+      <option value="recibido" {% if tipo == 'recibido' %}selected{% endif %}>Recibidos (RE)</option>
+      <option value="enviado" {% if tipo == 'enviado' %}selected{% endif %}>Enviados (EN)</option>
+      <option value="otros" {% if tipo == 'otros' %}selected{% endif %}>Otros recibidos (OR)</option>
+    </select>
+  </div>
+  <div class="col-6 col-lg-3">
+    <select class="form-select" name="estado" aria-label="Estado">
+      <option value="todos" {% if estado == 'todos' %}selected{% endif %}>Todos los estados</option>
+      <option value="activos" {% if estado == 'activos' %}selected{% endif %}>Activos</option>
+      <option value="archivados" {% if estado == 'archivados' %}selected{% endif %}>Archivados</option>
+    </select>
+  </div>
+</form>
+
+<div id="resultados">
+  {% include "_documentos_tabla.html" %}
+</div>
+
+<script>
+(function () {
+  const form = document.getElementById('busqueda');
+  const resultados = document.getElementById('resultados');
+  let temporizador = null;
+
+  function parametros() {
+    return new URLSearchParams(new FormData(form));
+  }
+
+  async function buscar() {
+    const params = parametros();
+    history.replaceState(null, '', form.action + '?' + params.toString());
+    params.set('parcial', '1');
+    const respuesta = await fetch(form.action + '?' + params.toString());
+    if (respuesta.ok) resultados.innerHTML = await respuesta.text();
+  }
+
+  form.addEventListener('input', () => {
+    clearTimeout(temporizador);
+    temporizador = setTimeout(buscar, 300);
+  });
+  form.addEventListener('change', buscar);
+  form.addEventListener('submit', (evento) => {
+    evento.preventDefault();
+    buscar();
+  });
+})();
+</script>
+{% endblock %}
