@@ -17,12 +17,12 @@
     </button>
     <div class="collapse navbar-collapse" id="menu">
       <div class="navbar-nav me-auto">
-        <a class="nav-link" href="{{ url_for('documentos.ver_bandeja') }}">Bandeja</a>
-        <a class="nav-link" href="{{ url_for('documentos.lista', tipo='enviado') }}">Despachados</a>
-        <a class="nav-link" href="{{ url_for('documentos.lista', tipo='otros') }}">Otros documentos</a>
-        <a class="nav-link" href="{{ url_for('documentos.lista', tipo='recibido', archivado=1) }}">Archivados</a>
+        <a class="nav-link {{ 'active fw-semibold' if request.endpoint == 'documentos.ver_bandeja' }}" href="{{ url_for('documentos.ver_bandeja') }}">Bandeja</a>
+        <a class="nav-link {{ 'active fw-semibold' if request.endpoint == 'documentos.lista' and request.view_args.tipo == 'enviado' and not request.args.get('archivado') }}" href="{{ url_for('documentos.lista', tipo='enviado') }}">Despachados</a>
+        <a class="nav-link {{ 'active fw-semibold' if request.endpoint == 'documentos.lista' and request.view_args.tipo == 'otros' and not request.args.get('archivado') }}" href="{{ url_for('documentos.lista', tipo='otros') }}">Otros documentos</a>
+        <a class="nav-link {{ 'active fw-semibold' if request.endpoint == 'documentos.lista' and request.args.get('archivado') }}" href="{{ url_for('documentos.lista', tipo='recibido', archivado=1) }}">Archivados</a>
         {% if g.usuario['perfil'] != 'auditor' %}
-        <a class="nav-link" href="{{ url_for('documentos.mis_radicados') }}">Mis radicados</a>
+        <a class="nav-link {{ 'active fw-semibold' if request.endpoint == 'documentos.mis_radicados' }}" href="{{ url_for('documentos.mis_radicados') }}">Mis radicados</a>
         {% endif %}
         {% if g.usuario['perfil'] != 'auditor' %}
         <div class="nav-item dropdown">

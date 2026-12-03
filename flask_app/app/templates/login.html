@@ -4,7 +4,11 @@
   <div class="col-sm-8 col-md-5 col-lg-4">
     <div class="card shadow-sm">
       <div class="card-body p-4">
-        <h1 class="h4 text-center text-success mb-4">GESDOC SENA</h1>
+        <div class="text-center mb-4">
+          <i class="bi bi-folder2-open text-success" style="font-size: 2.5rem;"></i>
+          <h1 class="h4 text-success mt-2 mb-0">GESDOC SENA</h1>
+          <p class="text-muted small mb-0">Gestión documental</p>
+        </div>
         {% if error %}<div class="alert alert-danger">{{ error }}</div>{% endif %}
         <form method="post">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
