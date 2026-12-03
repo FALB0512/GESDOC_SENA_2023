@@ -102,6 +102,36 @@
 </div>
 </div>
 {% endif %}
+<div class="modal fade" id="modalConfirmar" tabindex="-1" aria-labelledby="modalConfirmarTitulo" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0 shadow">
+      <div class="modal-header border-0 pb-0">
+        <h2 class="modal-title h5" id="modalConfirmarTitulo"><i class="bi bi-exclamation-triangle text-danger me-2"></i>Confirmar acción</h2>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+      </div>
+      <div class="modal-body" id="modalConfirmarMensaje"></div>
+      <div class="modal-footer border-0 pt-0">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+        <button type="button" class="btn btn-danger" id="modalConfirmarAceptar">Confirmar</button>
+      </div>
+    </div>
+  </div>
+</div>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+  document.addEventListener('submit', function (evento) {
+    const formulario = evento.target;
+    if (!formulario.dataset.confirmar || formulario.dataset.confirmado) return;
+    evento.preventDefault();
+    const modal = bootstrap.Modal.getOrCreateInstance(document.getElementById('modalConfirmar'));
+    document.getElementById('modalConfirmarMensaje').textContent = formulario.dataset.confirmar;
+    document.getElementById('modalConfirmarAceptar').onclick = function () {
+      formulario.dataset.confirmado = '1';
+      modal.hide();
+      formulario.submit();
+    };
+    modal.show();
+  });
+</script>
 </body>
 </html>

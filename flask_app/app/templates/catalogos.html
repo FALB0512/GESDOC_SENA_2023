@@ -20,7 +20,7 @@
         <button type="button" class="btn btn-sm btn-outline-success" data-bs-toggle="modal" data-bs-target="#modal-editar-{{ fila['id'] }}">
           <i class="bi bi-pencil me-1"></i>Editar
         </button>
-        <form method="post" class="m-0" onsubmit='return confirm({{ ("¿Eliminar «" ~ fila["nombre"] ~ "»? Esta acción no se puede deshacer.")|tojson }});'>
+        <form method="post" class="m-0" data-confirmar="{{ '¿Eliminar «' ~ fila['nombre'] ~ '»? Esta acción no se puede deshacer.' }}">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
           <input type="hidden" name="accion" value="eliminar">
           <input type="hidden" name="id" value="{{ fila['id'] }}">

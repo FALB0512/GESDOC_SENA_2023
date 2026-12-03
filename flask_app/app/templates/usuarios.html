@@ -39,7 +39,7 @@
                   <i class="bi {{ 'bi-person-x' if fila['activo'] else 'bi-person-check' }} me-1"></i>{{ 'Inactivar' if fila['activo'] else 'Activar' }}
                 </button>
               </form>
-              <form method="post" class="m-0" onsubmit='return confirm({{ ("¿Eliminar al usuario " ~ fila["username"] ~ "? Esta acción no se puede deshacer.")|tojson }});'>
+              <form method="post" class="m-0" data-confirmar="{{ '¿Eliminar al usuario ' ~ fila['username'] ~ '? Esta acción no se puede deshacer.' }}">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <input type="hidden" name="accion" value="eliminar">
                 <input type="hidden" name="id" value="{{ fila['id'] }}">
