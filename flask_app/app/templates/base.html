@@ -58,9 +58,9 @@
       </a>
       <div class="collapse {{ 'show' if ep == 'documentos.nuevo' }}" id="sub-radicar">
         <div class="ms-3 ps-2 border-start border-white-50 d-flex flex-column gap-1 py-1">
-          <a class="nav-link d-flex justify-content-between align-items-center py-1 {{ 'active' if ep == 'documentos.nuevo' and tipo_actual == 'recibido' }}" href="{{ url_for('documentos.nuevo', tipo='recibido') }}"><span><i class="bi bi-envelope-open me-2"></i>Llegado</span><span class="badge bg-light text-success">LL</span></a>
-          <a class="nav-link d-flex justify-content-between align-items-center py-1 {{ 'active' if ep == 'documentos.nuevo' and tipo_actual == 'enviado' }}" href="{{ url_for('documentos.nuevo', tipo='enviado') }}"><span><i class="bi bi-send-check me-2"></i>Despachado</span><span class="badge bg-light text-success">DE</span></a>
-          <a class="nav-link d-flex justify-content-between align-items-center py-1 {{ 'active' if ep == 'documentos.nuevo' and tipo_actual == 'otros' }}" href="{{ url_for('documentos.nuevo', tipo='otros') }}"><span><i class="bi bi-file-earmark-plus me-2"></i>Otro documento</span><span class="badge bg-light text-success">OT</span></a>
+          <a class="nav-link d-flex justify-content-between align-items-center py-1 {{ 'active' if ep == 'documentos.nuevo' and tipo_actual == 'recibido' }}" href="{{ url_for('documentos.nuevo', tipo='recibido') }}"><span><i class="bi bi-envelope-open me-2"></i>Llegado</span></a>
+          <a class="nav-link d-flex justify-content-between align-items-center py-1 {{ 'active' if ep == 'documentos.nuevo' and tipo_actual == 'enviado' }}" href="{{ url_for('documentos.nuevo', tipo='enviado') }}"><span><i class="bi bi-send-check me-2"></i>Despachado</span></a>
+          <a class="nav-link d-flex justify-content-between align-items-center py-1 {{ 'active' if ep == 'documentos.nuevo' and tipo_actual == 'otros' }}" href="{{ url_for('documentos.nuevo', tipo='otros') }}"><span><i class="bi bi-file-earmark-plus me-2"></i>Otro documento</span></a>
         </div>
       </div>
       {% endif %}
