@@ -144,4 +144,29 @@
   </div>
 </div>
 {% endif %}
+{% if nuevo %}
+<div class="modal fade" id="modal-radicado" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0 shadow">
+      <div class="modal-header bg-success text-white border-0">
+        <h2 class="modal-title h5"><i class="bi bi-check-circle me-2"></i>Radicado registrado</h2>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+      </div>
+      <div class="modal-body text-center p-4">
+        <div class="text-muted small text-uppercase fw-semibold">Número de radicado</div>
+        <div class="display-6 fw-bold text-success mb-3">{{ nuevo.numero }}</div>
+        <img src="{{ nuevo.qr }}" alt="Código QR del radicado" width="180" height="180" class="border rounded p-2 bg-white">
+        <p class="small text-muted mt-3 mb-0">Escanee el código para abrir el documento.</p>
+      </div>
+      <div class="modal-footer justify-content-center border-0 pt-0">
+        <button type="button" class="btn btn-success px-4" data-bs-dismiss="modal">Entendido</button>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+  document.addEventListener('DOMContentLoaded', () =>
+    new bootstrap.Modal(document.getElementById('modal-radicado')).show());
+</script>
+{% endif %}
 {% endblock %}

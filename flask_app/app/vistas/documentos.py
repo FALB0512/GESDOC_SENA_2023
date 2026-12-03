@@ -1,7 +1,8 @@
 from flask import (Blueprint, abort, current_app, flash, g, redirect, render_template,
-                   request, send_from_directory, url_for)
+                   request, send_from_directory, session, url_for)
 
 from ..archivos import guardar_pdf, validar_pdf
+from ..qr import imagen_qr
 from ..validaciones import MAXIMO_ID, ErrorValidacion, Validador
 from ..auth.seguridad import login_requerido, perfil_requerido
 from ..modelos import catalogos, documentos as D, usuarios
@@ -210,7 +211,7 @@ def nuevo(tipo):
                 id_, numero = D.responder(llegado["id"], datos, g.usuario)
             else:
                 id_, numero = D.crear(tipo, datos)
-            flash(f"Radicado {numero} registrado.", "success")
+            session["radicado_nuevo"] = {"tipo": tipo, "id": id_, "numero": numero}
             return redirect(url_for("documentos.detalle", tipo=tipo, documento_id=id_))
         except ErrorValidacion as error:
             errores = error.errores
@@ -221,7 +222,7 @@ def nuevo(tipo):
             valores = request.form
     return render_template("formulario.html", titulo=f"Nuevo {TITULOS_SINGULAR[tipo]}",
                            campos=_campos_nuevo(tipo), valores=valores, errores=errores,
-                           accion=url_for("documentos.nuevo", tipo=tipo), pdf=True)
+                           accion=url_for("documentos.nuevo", tipo=tipo), pdf=True, boton="Radicar")
 
 
 def _llegado_seleccionado(numero):
@@ -263,10 +264,17 @@ def detalle(tipo, documento_id):
         gestionable = not doc["archivado"] and D.puede_gestionar(tipo, doc, g.usuario)
         if gestionable:
             destinos = [u for u in usuarios.listar_activos() if u["id"] != doc[D.DOCUMENTOS[tipo]["dueno"]]]
+    nuevo = session.pop("radicado_nuevo", None)
+    if nuevo and (nuevo["tipo"] != tipo or nuevo["id"] != documento_id):
+        nuevo = None
+    if nuevo:
+        url = url_for("documentos.detalle", tipo=tipo, documento_id=documento_id, _external=True)
+        nuevo["qr"] = imagen_qr(url)
     return render_template("detalle.html", titulo=TITULOS_SINGULAR[tipo].capitalize(),
                            tipo=tipo, doc=doc, filas=_filas_detalle(tipo, doc),
                            respuesta=respuesta, llegado=llegado, historial=historial,
-                           gestionable=gestionable, destinos=destinos, gestiones=D.GESTIONES)
+                           gestionable=gestionable, destinos=destinos, gestiones=D.GESTIONES,
+                           nuevo=nuevo)
 
 
 @bp.post("/<tipo>/<int:documento_id>/gestionar")

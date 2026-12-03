@@ -34,7 +34,7 @@
 {% set tipo_actual = request.view_args.tipo if request.view_args else None %}
 {% set archivados = request.args.get('archivado') %}
 {% set perfil = g.usuario['perfil'] %}
-<div class="d-flex">
+<div class="d-flex min-vh-100">
 <aside class="offcanvas-lg offcanvas-start sidebar text-white" tabindex="-1" id="menu" aria-labelledby="menuLabel">
   <div class="offcanvas-header d-lg-none">
     <h5 class="offcanvas-title fw-bold text-white" id="menuLabel">GESDOC SENA</h5>
@@ -53,10 +53,16 @@
       {% if perfil != 'auditor' %}
       <a class="nav-link {{ 'active' if ep == 'documentos.mis_radicados' }}" href="{{ url_for('documentos.mis_radicados') }}"><i class="bi bi-journal-text me-2"></i>Mis radicados</a>
 
-      <div class="seccion text-uppercase px-3 mt-3 mb-1">Radicar</div>
-      <a class="nav-link" href="{{ url_for('documentos.nuevo', tipo='recibido') }}"><i class="bi bi-envelope-open me-2"></i>Llegado <span class="badge bg-light text-success ms-auto">LL</span></a>
-      <a class="nav-link" href="{{ url_for('documentos.nuevo', tipo='enviado') }}"><i class="bi bi-send-check me-2"></i>Despachado <span class="badge bg-light text-success ms-auto">DE</span></a>
-      <a class="nav-link" href="{{ url_for('documentos.nuevo', tipo='otros') }}"><i class="bi bi-file-earmark-plus me-2"></i>Otro documento <span class="badge bg-light text-success ms-auto">OT</span></a>
+      <a class="nav-link d-flex justify-content-between align-items-center" data-bs-toggle="collapse" href="#sub-radicar" role="button" aria-expanded="{{ 'true' if ep == 'documentos.nuevo' else 'false' }}" aria-controls="sub-radicar">
+        <span><i class="bi bi-plus-circle me-2"></i>Radicar</span><i class="bi bi-chevron-down small"></i>
+      </a>
+      <div class="collapse {{ 'show' if ep == 'documentos.nuevo' }}" id="sub-radicar">
+        <div class="ms-3 ps-2 border-start border-white-50 d-flex flex-column gap-1 py-1">
+          <a class="nav-link d-flex justify-content-between align-items-center py-1 {{ 'active' if ep == 'documentos.nuevo' and tipo_actual == 'recibido' }}" href="{{ url_for('documentos.nuevo', tipo='recibido') }}"><span><i class="bi bi-envelope-open me-2"></i>Llegado</span><span class="badge bg-light text-success">LL</span></a>
+          <a class="nav-link d-flex justify-content-between align-items-center py-1 {{ 'active' if ep == 'documentos.nuevo' and tipo_actual == 'enviado' }}" href="{{ url_for('documentos.nuevo', tipo='enviado') }}"><span><i class="bi bi-send-check me-2"></i>Despachado</span><span class="badge bg-light text-success">DE</span></a>
+          <a class="nav-link d-flex justify-content-between align-items-center py-1 {{ 'active' if ep == 'documentos.nuevo' and tipo_actual == 'otros' }}" href="{{ url_for('documentos.nuevo', tipo='otros') }}"><span><i class="bi bi-file-earmark-plus me-2"></i>Otro documento</span><span class="badge bg-light text-success">OT</span></a>
+        </div>
+      </div>
       {% endif %}
 
       {% if perfil == 'administrador' %}
@@ -66,24 +72,23 @@
       {% endif %}
     </nav>
 
-    <div class="mt-auto pt-3 border-top border-white-50">
-      <form method="post" action="{{ url_for('auth.logout') }}" class="d-flex align-items-center justify-content-between gap-2">
-        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-        <div class="small lh-sm">
-          <div class="fw-semibold">{{ g.usuario['nombre'] or g.usuario['username'] }}</div>
-          <div class="text-white-50 text-capitalize">{{ perfil }}</div>
-        </div>
-        <button class="btn btn-outline-light btn-sm" type="submit" title="Cerrar sesión"><i class="bi bi-box-arrow-right"></i></button>
-      </form>
-    </div>
   </div>
 </aside>
 <div class="flex-grow-1 min-vh-100 d-flex flex-column min-w-0">
-  <header class="d-lg-none bg-success text-white px-3 py-2 d-flex align-items-center gap-2 shadow-sm">
-    <button class="btn btn-outline-light btn-sm" type="button" data-bs-toggle="offcanvas" data-bs-target="#menu" aria-controls="menu" aria-label="Menú">
+  <header class="bg-white border-bottom px-3 px-lg-4 py-2 d-flex align-items-center gap-3">
+    <button class="btn btn-outline-success btn-sm d-lg-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#menu" aria-controls="menu" aria-label="Menú">
       <i class="bi bi-list"></i>
     </button>
-    <span class="fw-bold">GESDOC SENA</span>
+    <div class="ms-auto d-flex align-items-center gap-3">
+      <div class="text-end lh-sm">
+        <div class="fw-semibold small">{{ g.usuario['nombre'] or g.usuario['username'] }}</div>
+        <div class="text-muted small text-capitalize">{{ perfil }}</div>
+      </div>
+      <form method="post" action="{{ url_for('auth.logout') }}" class="m-0">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="btn btn-success btn-sm" type="submit"><i class="bi bi-box-arrow-right me-1"></i>Cerrar sesión</button>
+      </form>
+    </div>
   </header>
 {% endif %}
 <main class="container-fluid p-4 flex-grow-1" style="max-width: 1200px;">
