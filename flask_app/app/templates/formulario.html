@@ -12,6 +12,13 @@
           <textarea class="form-control" id="{{ c.name }}" name="{{ c.name }}" rows="4" {% if c.required %}required{% endif %}>{{ valores.get(c.name, '') }}</textarea>
         {% elif c.kind == 'pdf' %}
           <input class="form-control" type="file" id="{{ c.name }}" name="{{ c.name }}" accept="application/pdf" {% if c.required %}required{% endif %}>
+        {% elif c.kind == 'llegado' %}
+          <input class="form-control" id="{{ c.name }}" name="{{ c.name }}" list="llegados-pendientes"
+                 placeholder="Escriba o seleccione un radicado" value="{{ valores.get(c.name, '') }}" autocomplete="off">
+          <datalist id="llegados-pendientes">
+            {% for valor, texto in c.options %}<option value="{{ valor }}">{{ texto }}</option>{% endfor %}
+          </datalist>
+          <div class="form-text">Opcional. Si responde a un llegado de su bandeja, este se archiva y sale de ella.</div>
         {% elif c.options %}
           <select class="form-select" id="{{ c.name }}" name="{{ c.name }}" {% if c.required %}required{% endif %}>
             <option value="">Seleccione…</option>

@@ -190,3 +190,19 @@ def bandeja(usuario):
         ") ORDER BY fecha_recibido DESC, numero_radicado DESC"
     )
     return get_db().execute(sql, {"uid": usuario["id"]}).fetchall()
+
+
+def obtener_llegado_pendiente(numero_radicado, usuario):
+    """Llegado sin archivar con ese radicado, solo si el usuario tiene acceso a él."""
+    fila = get_db().execute(
+        "SELECT id FROM documento_recibido WHERE numero_radicado = ? AND archivado = 0",
+        (numero_radicado,),
+    ).fetchone()
+    return obtener_autorizado("recibido", fila["id"], usuario) if fila else None
+
+
+def llegado_de_despacho(enviado_id):
+    """Llegado al que responde un documento despachado (o None)."""
+    return get_db().execute(
+        "SELECT * FROM documento_recibido WHERE respuesta_enviado_id = ?", (enviado_id,)
+    ).fetchone()

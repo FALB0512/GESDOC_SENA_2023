@@ -157,17 +157,42 @@ def nuevo(tipo):
     if request.method == "POST":
         try:
             datos = _leer_formulario(tipo)
+            llegado = None
             if tipo == "enviado":
                 datos["remitente_id"] = g.usuario["id"]
-            id_, numero = D.crear(tipo, datos)
+                llegado = _llegado_seleccionado()
+            if llegado is not None:
+                id_, numero = D.responder(llegado["id"], datos, g.usuario)
+            else:
+                id_, numero = D.crear(tipo, datos)
             flash(f"Radicado {numero} registrado.", "success")
             return redirect(url_for("documentos.detalle", tipo=tipo, documento_id=id_))
         except ValueError as error:
             flash(str(error), "danger")
             valores = request.form
     return render_template("formulario.html", titulo=f"Nuevo {TITULOS_SINGULAR[tipo]}",
-                           campos=_campos_formulario(tipo), valores=valores,
+                           campos=_campos_nuevo(tipo), valores=valores,
                            accion=url_for("documentos.nuevo", tipo=tipo), pdf=True)
+
+
+def _llegado_seleccionado():
+    numero = request.form.get("radicado_respuesta", "").strip()
+    if not numero:
+        return None
+    llegado = D.obtener_llegado_pendiente(numero, g.usuario)
+    if llegado is None:
+        raise ValueError("No encontramos un llegado pendiente con ese radicado en su bandeja.")
+    return llegado
+
+
+def _campos_nuevo(tipo):
+    campos = _campos_formulario(tipo)
+    if tipo == "enviado":
+        pendientes = [(f["numero_radicado"], f"{f['numero_radicado']} · {f['resumen'] or ''}")
+                      for f in D.bandeja(g.usuario) if f["tipo"] == "recibido"]
+        campos.insert(0, {"name": "radicado_respuesta", "label": "Llegado que responde (radicado)",
+                          "kind": "llegado", "required": False, "options": pendientes})
+    return campos
 
 
 @bp.get("/<tipo>/<int:documento_id>")
@@ -180,8 +205,10 @@ def detalle(tipo, documento_id):
     respuesta = None
     if tipo == "recibido" and doc["respuesta_enviado_id"]:
         respuesta = D.obtener("enviado", doc["respuesta_enviado_id"])
+    llegado = D.llegado_de_despacho(documento_id) if tipo == "enviado" else None
     return render_template("detalle.html", titulo=TITULOS_SINGULAR[tipo].capitalize(),
-                           tipo=tipo, doc=doc, filas=_filas_detalle(tipo, doc), respuesta=respuesta)
+                           tipo=tipo, doc=doc, filas=_filas_detalle(tipo, doc),
+                           respuesta=respuesta, llegado=llegado)
 
 
 @bp.get("/<tipo>/<int:documento_id>/pdf")
