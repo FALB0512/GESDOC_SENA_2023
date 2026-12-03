@@ -7,11 +7,14 @@
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       {% for c in campos %}
       {% set error = errores.get(c.name) if errores else None %}
+      {% set etiqueta %}{{ c.label }}{% if c.required %} <span class="text-danger">*</span>{% endif %}{% endset %}
+      {% set flotante = c.kind not in ['fecha', 'pdf', 'llegado'] %}
       <div class="{{ 'col-12' if c.kind in ['area', 'pdf', 'llegado'] else 'col-md-6' }}">
-        <label class="form-label" for="{{ c.name }}">{{ c.label }}{% if c.required %} <span class="text-danger">*</span>{% endif %}</label>
-        {% if c.kind == 'area' %}
-          <textarea class="form-control {{ 'is-invalid' if error }}" id="{{ c.name }}" name="{{ c.name }}" rows="4">{{ valores.get(c.name, '') }}</textarea>
-        {% elif c.kind == 'pdf' %}
+        {% if not flotante %}
+        <label class="form-label fw-semibold small" for="{{ c.name }}">{{ etiqueta }}</label>
+        {% endif %}
+
+        {% if c.kind == 'pdf' %}
           <input class="form-control {{ 'is-invalid' if error }}" type="file" id="{{ c.name }}" name="{{ c.name }}" accept="application/pdf">
           <div class="form-text">Solo archivos PDF, máximo 20 MB.</div>
         {% elif c.kind == 'llegado' %}
@@ -21,23 +24,37 @@
             {% for valor, texto in c.options %}<option value="{{ valor }}">{{ texto }}</option>{% endfor %}
           </datalist>
           <div class="form-text">Opcional. Si responde a un llegado de su bandeja, este se archiva y sale de ella.</div>
+        {% elif c.kind == 'area' %}
+          <div class="form-floating">
+            <textarea class="form-control {{ 'is-invalid' if error }}" id="{{ c.name }}" name="{{ c.name }}" placeholder=" " style="height: 120px;">{{ valores.get(c.name, '') }}</textarea>
+            <label for="{{ c.name }}">{{ etiqueta }}</label>
+          </div>
         {% elif c.options %}
-          <select class="form-select {{ 'is-invalid' if error }}" id="{{ c.name }}" name="{{ c.name }}">
-            <option value="">Seleccione…</option>
-            {% for valor, texto in c.options %}
-            <option value="{{ valor }}" {% if valores.get(c.name)|string == valor|string %}selected{% endif %}>{{ texto }}</option>
-            {% endfor %}
-          </select>
+          <div class="form-floating">
+            <select class="form-select {{ 'is-invalid' if error }}" id="{{ c.name }}" name="{{ c.name }}">
+              <option value="">Seleccione…</option>
+              {% for valor, texto in c.options %}
+              <option value="{{ valor }}" {% if valores.get(c.name)|string == valor|string %}selected{% endif %}>{{ texto }}</option>
+              {% endfor %}
+            </select>
+            <label for="{{ c.name }}">{{ etiqueta }}</label>
+          </div>
+        {% elif c.kind == 'fecha' %}
+          <input class="form-control {{ 'is-invalid' if error }}" id="{{ c.name }}" name="{{ c.name }}" type="date"
+                 value="{{ valores.get(c.name, '') }}">
         {% else %}
-          <input class="form-control {{ 'is-invalid' if error }}" id="{{ c.name }}" name="{{ c.name }}"
-                 type="{{ {'fecha': 'date', 'numero': 'number', 'correo': 'email'}.get(c.kind, 'text') }}"
-                 value="{{ valores.get(c.name, '') }}" {% if c.kind == 'numero' %}min="0" max="9999"{% endif %}>
+          <div class="form-floating">
+            <input class="form-control {{ 'is-invalid' if error }}" id="{{ c.name }}" name="{{ c.name }}" placeholder=" "
+                   type="{{ {'numero': 'number', 'correo': 'email'}.get(c.kind, 'text') }}"
+                   value="{{ valores.get(c.name, '') }}" {% if c.kind == 'numero' %}min="0" max="9999"{% endif %}>
+            <label for="{{ c.name }}">{{ etiqueta }}</label>
+          </div>
         {% endif %}
         {% if error %}<div class="invalid-feedback d-block">{{ error }}</div>{% endif %}
       </div>
       {% endfor %}
-      <div class="col-12 d-flex gap-2">
-        <button class="btn btn-success" type="submit">Guardar</button>
+      <div class="col-12 d-flex gap-2 pt-2">
+        <button class="btn btn-success px-4" type="submit"><i class="bi bi-check2 me-1"></i>Guardar</button>
         <a class="btn btn-outline-secondary" href="javascript:history.back()">Cancelar</a>
       </div>
     </form>

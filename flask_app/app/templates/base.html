@@ -6,49 +6,76 @@
   <title>{{ titulo ~ " · " if titulo }}GESDOC SENA</title>
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <style>
+    .sidebar { width: 260px; background: #198754; }
+    .sidebar .nav-link { color: rgba(255,255,255,.85); border-radius: .5rem; }
+    .sidebar .nav-link:hover { color: #fff; background: rgba(255,255,255,.12); }
+    .sidebar .nav-link.active { color: #198754; background: #fff; font-weight: 600; }
+    .sidebar .seccion { color: rgba(255,255,255,.6); font-size: .75rem; letter-spacing: .08em; }
+    @media (min-width: 992px) {
+      .sidebar.offcanvas-lg { position: sticky; top: 0; height: 100vh; }
+    }
+  </style>
 </head>
 <body class="bg-light">
 {% if g.usuario %}
-<nav class="navbar navbar-expand-lg navbar-dark bg-success shadow-sm mb-4">
-  <div class="container">
-    <a class="navbar-brand fw-bold" href="{{ url_for('principal.inicio') }}">GESDOC SENA</a>
-    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#menu" aria-controls="menu" aria-expanded="false" aria-label="Menú">
-      <span class="navbar-toggler-icon"></span>
-    </button>
-    <div class="collapse navbar-collapse" id="menu">
-      <div class="navbar-nav me-auto">
-        <a class="nav-link {{ 'active fw-semibold' if request.endpoint == 'documentos.ver_bandeja' }}" href="{{ url_for('documentos.ver_bandeja') }}">Bandeja</a>
-        <a class="nav-link {{ 'active fw-semibold' if request.endpoint == 'documentos.lista' and request.view_args.tipo == 'enviado' and not request.args.get('archivado') }}" href="{{ url_for('documentos.lista', tipo='enviado') }}">Despachados</a>
-        <a class="nav-link {{ 'active fw-semibold' if request.endpoint == 'documentos.lista' and request.view_args.tipo == 'otros' and not request.args.get('archivado') }}" href="{{ url_for('documentos.lista', tipo='otros') }}">Otros documentos</a>
-        <a class="nav-link {{ 'active fw-semibold' if request.endpoint == 'documentos.lista' and request.args.get('archivado') }}" href="{{ url_for('documentos.lista', tipo='recibido', archivado=1) }}">Archivados</a>
-        {% if g.usuario['perfil'] != 'auditor' %}
-        <a class="nav-link {{ 'active fw-semibold' if request.endpoint == 'documentos.mis_radicados' }}" href="{{ url_for('documentos.mis_radicados') }}">Mis radicados</a>
-        {% endif %}
-        {% if g.usuario['perfil'] != 'auditor' %}
-        <div class="nav-item dropdown">
-          <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">Radicar</a>
-          <ul class="dropdown-menu">
-            <li><a class="dropdown-item" href="{{ url_for('documentos.nuevo', tipo='recibido') }}">Documento llegado <span class="badge bg-light text-dark ms-1">LL</span></a></li>
-            <li><a class="dropdown-item" href="{{ url_for('documentos.nuevo', tipo='enviado') }}">Documento despachado <span class="badge bg-light text-dark ms-1">DE</span></a></li>
-            <li><a class="dropdown-item" href="{{ url_for('documentos.nuevo', tipo='otros') }}">Otro documento <span class="badge bg-light text-dark ms-1">OT</span></a></li>
-          </ul>
-        </div>
-        {% endif %}
-        {% if g.usuario['perfil'] == 'administrador' %}
-        <a class="nav-link" href="{{ url_for('admin.catalogo', tabla='ciudad') }}">Catálogos</a>
-        <a class="nav-link" href="{{ url_for('admin.gestion_usuarios') }}">Usuarios</a>
-        {% endif %}
-      </div>
-      <form method="post" action="{{ url_for('auth.logout') }}" class="d-flex align-items-center gap-3">
+{% set ep = request.endpoint %}
+{% set tipo_actual = request.view_args.tipo if request.view_args else None %}
+{% set archivados = request.args.get('archivado') %}
+{% set perfil = g.usuario['perfil'] %}
+<div class="d-flex">
+<aside class="offcanvas-lg offcanvas-start sidebar text-white" tabindex="-1" id="menu" aria-labelledby="menuLabel">
+  <div class="offcanvas-header d-lg-none">
+    <h5 class="offcanvas-title fw-bold text-white" id="menuLabel">GESDOC SENA</h5>
+    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas" aria-label="Cerrar"></button>
+  </div>
+  <div class="offcanvas-body d-flex flex-column p-3">
+    <a class="d-flex align-items-center gap-2 text-white text-decoration-none mb-4 px-2" href="{{ url_for('principal.inicio') }}">
+      <i class="bi bi-folder2-open fs-4"></i><span class="fw-bold fs-5">GESDOC SENA</span>
+    </a>
+    <nav class="nav flex-column gap-1">
+      <a class="nav-link {{ 'active' if ep == 'principal.inicio' }}" href="{{ url_for('principal.inicio') }}"><i class="bi bi-speedometer2 me-2"></i>Inicio</a>
+      <a class="nav-link {{ 'active' if ep == 'documentos.ver_bandeja' }}" href="{{ url_for('documentos.ver_bandeja') }}"><i class="bi bi-inbox me-2"></i>Bandeja</a>
+      <a class="nav-link {{ 'active' if ep == 'documentos.lista' and tipo_actual == 'enviado' and not archivados }}" href="{{ url_for('documentos.lista', tipo='enviado') }}"><i class="bi bi-send me-2"></i>Despachados</a>
+      <a class="nav-link {{ 'active' if ep == 'documentos.lista' and tipo_actual == 'otros' and not archivados }}" href="{{ url_for('documentos.lista', tipo='otros') }}"><i class="bi bi-files me-2"></i>Otros documentos</a>
+      <a class="nav-link {{ 'active' if ep == 'documentos.lista' and archivados }}" href="{{ url_for('documentos.lista', tipo='recibido', archivado=1) }}"><i class="bi bi-archive me-2"></i>Archivados</a>
+      {% if perfil != 'auditor' %}
+      <a class="nav-link {{ 'active' if ep == 'documentos.mis_radicados' }}" href="{{ url_for('documentos.mis_radicados') }}"><i class="bi bi-journal-text me-2"></i>Mis radicados</a>
+
+      <div class="seccion text-uppercase px-3 mt-3 mb-1">Radicar</div>
+      <a class="nav-link" href="{{ url_for('documentos.nuevo', tipo='recibido') }}"><i class="bi bi-envelope-open me-2"></i>Llegado <span class="badge bg-light text-success ms-auto">LL</span></a>
+      <a class="nav-link" href="{{ url_for('documentos.nuevo', tipo='enviado') }}"><i class="bi bi-send-check me-2"></i>Despachado <span class="badge bg-light text-success ms-auto">DE</span></a>
+      <a class="nav-link" href="{{ url_for('documentos.nuevo', tipo='otros') }}"><i class="bi bi-file-earmark-plus me-2"></i>Otro documento <span class="badge bg-light text-success ms-auto">OT</span></a>
+      {% endif %}
+
+      {% if perfil == 'administrador' %}
+      <div class="seccion text-uppercase px-3 mt-3 mb-1">Administración</div>
+      <a class="nav-link {{ 'active' if ep == 'admin.catalogo' }}" href="{{ url_for('admin.catalogo', tabla='ciudad') }}"><i class="bi bi-list-check me-2"></i>Catálogos</a>
+      <a class="nav-link {{ 'active' if ep == 'admin.gestion_usuarios' }}" href="{{ url_for('admin.gestion_usuarios') }}"><i class="bi bi-people me-2"></i>Usuarios</a>
+      {% endif %}
+    </nav>
+
+    <div class="mt-auto pt-3 border-top border-white-50">
+      <form method="post" action="{{ url_for('auth.logout') }}" class="d-flex align-items-center justify-content-between gap-2">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-        <span class="text-white small">{{ g.usuario['username'] }}</span>
-        <button class="btn btn-outline-light btn-sm" type="submit">Salir</button>
+        <div class="small lh-sm">
+          <div class="fw-semibold">{{ g.usuario['nombre'] or g.usuario['username'] }}</div>
+          <div class="text-white-50 text-capitalize">{{ perfil }}</div>
+        </div>
+        <button class="btn btn-outline-light btn-sm" type="submit" title="Cerrar sesión"><i class="bi bi-box-arrow-right"></i></button>
       </form>
     </div>
   </div>
-</nav>
+</aside>
+<div class="flex-grow-1 min-vh-100 d-flex flex-column min-w-0">
+  <header class="d-lg-none bg-success text-white px-3 py-2 d-flex align-items-center gap-2 shadow-sm">
+    <button class="btn btn-outline-light btn-sm" type="button" data-bs-toggle="offcanvas" data-bs-target="#menu" aria-controls="menu" aria-label="Menú">
+      <i class="bi bi-list"></i>
+    </button>
+    <span class="fw-bold">GESDOC SENA</span>
+  </header>
 {% endif %}
-<main class="container pb-5">
+<main class="container-fluid p-4 flex-grow-1" style="max-width: 1200px;">
   {% for categoria, mensaje in get_flashed_messages(with_categories=true) %}
     <div class="alert alert-{{ categoria if categoria in ['success', 'danger', 'warning', 'info'] else 'info' }} alert-dismissible fade show" role="alert">
       {{ mensaje }}
@@ -57,6 +84,10 @@
   {% endfor %}
   {% block contenido %}{% endblock %}
 </main>
+{% if g.usuario %}
+</div>
+</div>
+{% endif %}
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 </body>
 </html>
