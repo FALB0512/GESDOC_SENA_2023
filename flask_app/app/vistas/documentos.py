@@ -7,10 +7,10 @@ from ..modelos import catalogos, documentos as D, usuarios
 
 bp = Blueprint("documentos", __name__, url_prefix="/documentos")
 
-TITULOS = {"recibido": "Documentos recibidos", "enviado": "Documentos enviados",
-           "otros": "Otros radicados"}
-TITULOS_SINGULAR = {"recibido": "documento recibido", "enviado": "documento enviado",
-                    "otros": "otro radicado"}
+TITULOS = {"recibido": "Documentos llegados", "enviado": "Documentos despachados",
+           "otros": "Otros documentos"}
+TITULOS_SINGULAR = {"recibido": "documento llegado", "enviado": "documento despachado",
+                    "otros": "otro documento"}
 COLUMNAS = {
     "recibido": ["numero_radicado", "fecha_recibido", "nombre_entidad_persona", "asunto", "prioridad"],
     "enviado": ["numero_radicado", "fecha_radicacion", "nombre_destinatario", "asunto"],
@@ -126,6 +126,14 @@ def _filas_detalle(tipo, doc):
             valor = dict(_opciones(control)).get(valor, valor)
         filas.append((etiqueta, valor))
     return filas
+
+
+@bp.get("/bandeja")
+@login_requerido
+def ver_bandeja():
+    filas = D.bandeja(g.usuario)
+    return render_template("bandeja.html", titulo="Bandeja de entrada", filas=filas,
+                           etiquetas={"recibido": "LL", "otros": "OT"})
 
 
 @bp.get("/<tipo>")

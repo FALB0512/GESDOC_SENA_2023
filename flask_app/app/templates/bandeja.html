@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block contenido %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h1 class="h3 mb-0">{{ titulo }}</h1>
+  <span class="badge bg-success-subtle text-success-emphasis fs-6">{{ filas|length }} pendientes</span>
+</div>
+<div class="card shadow-sm">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-light">
+        <tr>
+          <th>Código</th>
+          <th>Radicado</th>
+          <th>Fecha</th>
+          <th>Origen</th>
+          <th>Asunto / referencia</th>
+          <th>Prioridad</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for fila in filas %}
+        <tr>
+          <td><span class="badge bg-light text-dark border">{{ etiquetas[fila['tipo']] }}</span></td>
+          <td class="fw-semibold">{{ fila['numero_radicado'] }}</td>
+          <td>{{ fila['fecha_recibido'] }}</td>
+          <td>{{ fila['origen'] }}</td>
+          <td>{{ fila['resumen'] }}</td>
+          <td><span class="badge {{ {'Alta': 'bg-danger', 'Media': 'bg-warning text-dark', 'Baja': 'bg-secondary'}.get(fila['prioridad'], 'bg-secondary') }}">{{ fila['prioridad'] }}</span></td>
+          <td class="text-end">
+            <a class="btn btn-sm btn-outline-success" href="{{ url_for('documentos.detalle', tipo=fila['tipo'], documento_id=fila['id']) }}">Abrir</a>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="7" class="text-center text-muted py-5">Su bandeja está vacía. No tiene documentos pendientes.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

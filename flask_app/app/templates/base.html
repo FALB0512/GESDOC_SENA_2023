@@ -16,10 +16,20 @@
     </button>
     <div class="collapse navbar-collapse" id="menu">
       <div class="navbar-nav me-auto">
-        <a class="nav-link" href="{{ url_for('documentos.lista', tipo='recibido') }}">Recibidos</a>
+        <a class="nav-link" href="{{ url_for('documentos.ver_bandeja') }}">Bandeja</a>
+        <a class="nav-link" href="{{ url_for('documentos.lista', tipo='enviado') }}">Despachados</a>
+        <a class="nav-link" href="{{ url_for('documentos.lista', tipo='otros') }}">Otros documentos</a>
         <a class="nav-link" href="{{ url_for('documentos.lista', tipo='recibido', archivado=1) }}">Archivados</a>
-        <a class="nav-link" href="{{ url_for('documentos.lista', tipo='enviado') }}">Enviados</a>
-        <a class="nav-link" href="{{ url_for('documentos.lista', tipo='otros') }}">Otros radicados</a>
+        {% if g.usuario['perfil'] != 'auditor' %}
+        <div class="nav-item dropdown">
+          <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">Radicar</a>
+          <ul class="dropdown-menu">
+            <li><a class="dropdown-item" href="{{ url_for('documentos.nuevo', tipo='recibido') }}">Documento llegado <span class="badge bg-light text-dark ms-1">LL</span></a></li>
+            <li><a class="dropdown-item" href="{{ url_for('documentos.nuevo', tipo='enviado') }}">Documento despachado <span class="badge bg-light text-dark ms-1">DE</span></a></li>
+            <li><a class="dropdown-item" href="{{ url_for('documentos.nuevo', tipo='otros') }}">Otro documento <span class="badge bg-light text-dark ms-1">OT</span></a></li>
+          </ul>
+        </div>
+        {% endif %}
         {% if g.usuario['perfil'] == 'administrador' %}
         <a class="nav-link" href="{{ url_for('admin.catalogo', tabla='ciudad') }}">Catálogos</a>
         <a class="nav-link" href="{{ url_for('admin.gestion_usuarios') }}">Usuarios</a>

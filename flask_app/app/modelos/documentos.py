@@ -169,3 +169,24 @@ def listar(tipo, usuario_id=None, archivado=None):
         sql += " WHERE " + " AND ".join(condiciones)
     sql += " ORDER BY id DESC"
     return get_db().execute(sql, parametros).fetchall()
+
+
+def bandeja(usuario):
+    """Documentos activos asignados al usuario: llegados sin archivar y otros radicados.
+
+    Administrador y auditor reciben la bandeja general (todos los activos).
+    """
+    global_ = usuarios.puede_ver_todo(usuario)
+    filtro_llegados = "" if global_ else " AND destinatario_id = :uid"
+    filtro_otros = "" if global_ else " WHERE funcionario_destino_id = :uid"
+    sql = (
+        "SELECT * FROM ("
+        "SELECT 'recibido' AS tipo, id, numero_radicado, fecha_recibido, "
+        "nombre_entidad_persona AS origen, asunto AS resumen, prioridad "
+        f"FROM documento_recibido WHERE archivado = 0{filtro_llegados} "
+        "UNION ALL "
+        "SELECT 'otros', id, numero_radicado, fecha_recibido, "
+        f"nombre_remitente, radicado_origen, prioridad FROM otros_radicados{filtro_otros}"
+        ") ORDER BY fecha_recibido DESC, numero_radicado DESC"
+    )
+    return get_db().execute(sql, {"uid": usuario["id"]}).fetchall()

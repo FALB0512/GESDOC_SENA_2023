@@ -3,10 +3,10 @@
 <h1 class="h3 mb-4">Bienvenido, {{ g.usuario['nombre'] or g.usuario['username'] }}</h1>
 <div class="row g-4">
   {% for href, titulo_card, descripcion in [
-      (url_for('documentos.lista', tipo='recibido'), 'Documentos recibidos', 'Consulte y responda los documentos asignados.'),
-      (url_for('documentos.lista', tipo='enviado'), 'Documentos enviados', 'Radique documentos enviados a otras entidades.'),
-      (url_for('documentos.lista', tipo='otros'), 'Otros radicados', 'Registros de otros radicados asignados.'),
-      (url_for('documentos.lista', tipo='recibido', archivado=1), 'Archivados', 'Documentos recibidos ya respondidos.')] %}
+      (url_for('documentos.ver_bandeja'), 'Bandeja de entrada', 'Documentos asignados a usted que están pendientes.'),
+      (url_for('documentos.lista', tipo='enviado'), 'Documentos despachados', 'Documentos que usted ha radicado como despachados.'),
+      (url_for('documentos.lista', tipo='otros'), 'Otros documentos', 'Otros documentos radicados y asignados.'),
+      (url_for('documentos.lista', tipo='recibido', archivado=1), 'Archivados', 'Documentos llegados ya respondidos.')] %}
   <div class="col-md-6 col-lg-3">
     <a href="{{ href }}" class="card h-100 shadow-sm text-decoration-none text-dark">
       <div class="card-body">
