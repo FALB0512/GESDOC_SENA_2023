@@ -44,24 +44,75 @@ def _config(tipo):
     return DOCUMENTOS[tipo]
 
 
-def crear(tipo, datos):
-    """Crea el documento con su radicado. Devuelve (id, numero_radicado)."""
+# Campos obligatorios según el formulario original de Django
+REQUERIDOS = {
+    "recibido": ("nombre_entidad_persona", "asunto", "radicado_origen", "contenido",
+                 "fecha_creacion_documento", "anexos", "destinatario_id",
+                 "archivo_pdf", "correo_destinatario"),
+    "enviado": ("remitente_id", "asunto", "anexos", "nombre_destinatario", "archivo_pdf"),
+    "otros": ("nombre_remitente", "funcionario_destino_id", "radicado_origen",
+              "anexos", "archivo_pdf", "correo_destinatario"),
+}
+
+
+def _validar_requeridos(tipo, datos):
+    faltan = [c for c in REQUERIDOS[tipo] if datos.get(c) in (None, "")]
+    if faltan:
+        raise ValueError("Faltan campos obligatorios: " + ", ".join(faltan))
+
+
+def _insertar(tipo, datos):
+    """INSERT sin commit: lo gestiona quien llama, dentro de su transacción."""
     cfg = _config(tipo)
     valores = {campo: datos[campo] for campo in cfg["campos"] if campo in datos}
+    valores["numero_radicado"] = generar_radicado(cfg["prefijo"])
+    columnas = ", ".join(valores)
+    marcadores = ", ".join("?" * len(valores))
+    cursor = get_db().execute(
+        f"INSERT INTO {cfg['tabla']} ({columnas}) VALUES ({marcadores})",
+        list(valores.values()),
+    )
+    return cursor.lastrowid, valores["numero_radicado"]
+
+
+def crear(tipo, datos):
+    """Crea el documento con su radicado. Devuelve (id, numero_radicado)."""
+    _validar_requeridos(tipo, datos)
     db = get_db()
     try:
-        valores["numero_radicado"] = generar_radicado(cfg["prefijo"])
-        columnas = ", ".join(valores)
-        marcadores = ", ".join("?" * len(valores))
-        cursor = db.execute(
-            f"INSERT INTO {cfg['tabla']} ({columnas}) VALUES ({marcadores})",
-            list(valores.values()),
+        resultado = _insertar(tipo, datos)
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise
+    return resultado
+
+
+def responder(recibido_id, datos, usuario):
+    """Crea un documento enviado como respuesta a un recibido y lo archiva.
+
+    Solo el destinatario del recibido (o un administrador) puede responderlo.
+    """
+    recibido = obtener_autorizado("recibido", recibido_id, usuario)
+    if recibido is None:
+        raise PermissionError("No tiene acceso a ese documento recibido.")
+    if recibido["respuesta_enviado_id"] is not None:
+        raise ValueError("Ese documento ya tiene una respuesta.")
+
+    datos = dict(datos, remitente_id=usuario["id"])
+    _validar_requeridos("enviado", datos)
+    db = get_db()
+    try:
+        enviado_id, numero = _insertar("enviado", datos)
+        db.execute(
+            "UPDATE documento_recibido SET respuesta_enviado_id = ?, archivado = 1 WHERE id = ?",
+            (enviado_id, recibido_id),
         )
         db.commit()
     except Exception:
         db.rollback()
         raise
-    return cursor.lastrowid, valores["numero_radicado"]
+    return enviado_id, numero
 
 
 def obtener(tipo, documento_id):
@@ -71,13 +122,33 @@ def obtener(tipo, documento_id):
     ).fetchone()
 
 
-def listar(tipo, usuario_id=None):
-    """Lista documentos. Si usuario_id es None devuelve todos (superusuario)."""
+def obtener_autorizado(tipo, documento_id, usuario):
+    """Devuelve el documento solo si el usuario es su dueño o administrador."""
+    fila = obtener(tipo, documento_id)
+    if fila is None:
+        return None
+    if usuario["es_admin"] or fila[_config(tipo)["dueno"]] == usuario["id"]:
+        return fila
+    return None
+
+
+def listar(tipo, usuario_id=None, archivado=None):
+    """Lista documentos. Si usuario_id es None devuelve todos (superusuario).
+
+    archivado: solo para 'recibido'. False = activos, True = archivados.
+    """
     cfg = _config(tipo)
-    sql = f"SELECT * FROM {cfg['tabla']}"
-    parametros = []
+    condiciones, parametros = [], []
     if usuario_id is not None:
-        sql += f" WHERE {cfg['dueno']} = ?"
+        condiciones.append(f"{cfg['dueno']} = ?")
         parametros.append(usuario_id)
+    if archivado is not None:
+        if tipo != "recibido":
+            raise ValueError("Solo los documentos recibidos se archivan.")
+        condiciones.append("archivado = ?")
+        parametros.append(int(archivado))
+    sql = f"SELECT * FROM {cfg['tabla']}"
+    if condiciones:
+        sql += " WHERE " + " AND ".join(condiciones)
     sql += " ORDER BY id DESC"
     return get_db().execute(sql, parametros).fetchall()
