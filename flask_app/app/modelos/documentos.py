@@ -1,5 +1,10 @@
+from .. import correos
 from ..db import get_db
+from . import usuarios
 from .radicados import generar_radicado
+
+# Tipos que notifican al funcionario por correo al crearse (como el post_save de Django)
+NOTIFICADOS = ("recibido", "otros")
 
 # Cada tipo de documento: tabla, prefijo de radicado, campo de propietario
 # (usuario al que pertenece el registro) y campos que acepta el INSERT.
@@ -85,7 +90,17 @@ def crear(tipo, datos):
     except Exception:
         db.rollback()
         raise
+    if tipo in NOTIFICADOS:
+        _notificar(tipo, datos, resultado[1])
     return resultado
+
+
+def _notificar(tipo, datos, numero):
+    funcionario = usuarios.obtener(datos[_config(tipo)["dueno"]])
+    nombre = f"{funcionario['nombre']} {funcionario['apellido']}".strip() or funcionario["username"]
+    prioridad = datos.get("prioridad", "Media")
+    enviar = correos.notificar_recibido if tipo == "recibido" else correos.notificar_otros
+    enviar(nombre, datos["correo_destinatario"], numero, prioridad)
 
 
 def responder(recibido_id, datos, usuario):

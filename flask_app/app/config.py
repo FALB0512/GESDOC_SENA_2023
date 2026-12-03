@@ -12,3 +12,9 @@ class Config:
     SESSION_COOKIE_SAMESITE = "Lax"
     SESSION_COOKIE_HTTPONLY = True
     MAX_CONTENT_LENGTH = 20 * 1024 * 1024  # 20 MB por petición
+    # Correo saliente: configurar por variables de entorno (sin credenciales en el código)
+    SMTP_HOST = os.environ.get("GESDOC_SMTP_HOST", "")
+    SMTP_PORT = int(os.environ.get("GESDOC_SMTP_PORT", "587"))
+    SMTP_USUARIO = os.environ.get("GESDOC_SMTP_USUARIO", "")
+    SMTP_CLAVE = os.environ.get("GESDOC_SMTP_CLAVE", "")
+    SMTP_REMITENTE = os.environ.get("GESDOC_SMTP_REMITENTE", "")
