@@ -8,7 +8,7 @@
       {% for c in campos %}
       {% set error = errores.get(c.name) if errores else None %}
       {% set etiqueta %}{{ c.label }}{% if c.required %} <span class="text-danger">*</span>{% endif %}{% endset %}
-      {% set flotante = c.kind not in ['fecha', 'pdf', 'llegado'] %}
+      {% set flotante = c.kind not in ['pdf', 'llegado'] %}
       <div class="{{ 'col-12' if c.kind in ['area', 'pdf', 'llegado'] else 'col-md-6' }}">
         {% if not flotante %}
         <label class="form-label fw-semibold small" for="{{ c.name }}">{{ etiqueta }}</label>
@@ -39,13 +39,10 @@
             </select>
             <label for="{{ c.name }}">{{ etiqueta }}</label>
           </div>
-        {% elif c.kind == 'fecha' %}
-          <input class="form-control {{ 'is-invalid' if error }}" id="{{ c.name }}" name="{{ c.name }}" type="date"
-                 value="{{ valores.get(c.name, '') }}">
         {% else %}
           <div class="form-floating">
             <input class="form-control {{ 'is-invalid' if error }}" id="{{ c.name }}" name="{{ c.name }}" placeholder=" "
-                   type="{{ {'numero': 'number', 'correo': 'email'}.get(c.kind, 'text') }}"
+                   type="{{ {'numero': 'number', 'correo': 'email', 'fecha': 'date'}.get(c.kind, 'text') }}"
                    value="{{ valores.get(c.name, '') }}" {% if c.kind == 'numero' %}min="0" max="9999"{% endif %}>
             <label for="{{ c.name }}">{{ etiqueta }}</label>
           </div>
