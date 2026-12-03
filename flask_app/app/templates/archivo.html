@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block contenido %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h1 class="h3 mb-0">Archivo anual</h1>
+</div>
+<p class="text-muted">
+  Cada archivo es un ZIP con un Excel por tipo de radicación (recibidos, enviados y otros recibidos),
+  con todos los campos de cada documento y su trazabilidad, más una carpeta con sus PDF.
+</p>
+<div class="card shadow-sm">
+  <ul class="list-group list-group-flush">
+    {% for anio in anios %}
+    <li class="list-group-item d-flex justify-content-between align-items-center">
+      <span class="fw-semibold">Año {{ anio }}</span>
+      <a class="btn btn-sm btn-success" href="{{ url_for('admin.descargar_archivo', anio=anio) }}">
+        <i class="bi bi-file-earmark-zip me-1"></i>Descargar archivo {{ anio }}
+      </a>
+    </li>
+    {% else %}
+    <li class="list-group-item text-muted py-4 text-center">Todavía no hay documentos radicados.</li>
+    {% endfor %}
+  </ul>
+</div>
+{% endblock %}

@@ -1,7 +1,8 @@
-from flask import Blueprint, abort, flash, g, redirect, render_template, request, url_for
+from flask import Blueprint, abort, flash, g, redirect, render_template, request, send_file, url_for
 
+from ..archivo import generar_archivo_anual
 from ..auth.seguridad import admin_requerido
-from ..modelos import catalogos, usuarios
+from ..modelos import catalogos, documentos as D, usuarios
 from ..validaciones import Validador
 
 bp = Blueprint("admin", __name__, url_prefix="/admin")
@@ -116,6 +117,21 @@ def gestion_usuarios():
     return render_template("usuarios.html", titulo="Usuarios", filas=usuarios.listar_todos(),
                            errores=errores, valores=valores, abrir_modal=bool(errores) and editar_id is None,
                            edicion=_edicion(editar_id, errores, valores), yo=g.usuario["id"])
+
+
+@bp.get("/archivo")
+@admin_requerido
+def archivo_anual():
+    return render_template("archivo.html", titulo="Archivo anual", anios=D.anios_disponibles())
+
+
+@bp.get("/archivo/<int:anio>")
+@admin_requerido
+def descargar_archivo(anio):
+    if not 2000 <= anio <= 2100 or anio not in D.anios_disponibles():
+        abort(404)
+    return send_file(generar_archivo_anual(anio), mimetype="application/zip", as_attachment=True,
+                     download_name=f"archivo_gesdoc_{anio}.zip")
 
 
 def _es_ultimo_admin(usuario):

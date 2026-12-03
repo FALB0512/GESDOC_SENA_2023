@@ -67,6 +67,7 @@
       <div class="seccion text-uppercase px-3 mt-3 mb-1">Administración</div>
       <a class="nav-link {{ 'active' if ep == 'admin.catalogo' }}" href="{{ url_for('admin.catalogo', tabla='ciudad') }}"><i class="bi bi-list-check me-2"></i>Catálogos</a>
       <a class="nav-link {{ 'active' if ep == 'admin.gestion_usuarios' }}" href="{{ url_for('admin.gestion_usuarios') }}"><i class="bi bi-people me-2"></i>Usuarios</a>
+      <a class="nav-link {{ 'active' if ep == 'admin.archivo_anual' or ep == 'admin.descargar_archivo' }}" href="{{ url_for('admin.archivo_anual') }}"><i class="bi bi-archive me-2"></i>Archivo anual</a>
       {% endif %}
     </nav>
 

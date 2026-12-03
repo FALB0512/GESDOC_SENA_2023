@@ -5,7 +5,7 @@
 </div>
 
 <form id="busqueda" class="row g-2 align-items-center mb-3" method="get" action="{{ url_for('documentos.general') }}">
-  <div class="col-lg-6">
+  <div class="col-lg-4">
     <div class="input-group">
       <span class="input-group-text bg-white"><i class="bi bi-search"></i></span>
       <input type="search" class="form-control" name="q" value="{{ texto }}" autocomplete="off"
@@ -25,6 +25,14 @@
       <option value="todos" {% if estado == 'todos' %}selected{% endif %}>Todos los estados</option>
       <option value="activos" {% if estado == 'activos' %}selected{% endif %}>Activos</option>
       <option value="archivados" {% if estado == 'archivados' %}selected{% endif %}>Archivados</option>
+    </select>
+  </div>
+  <div class="col-6 col-lg-2">
+    <select class="form-select" name="anio" aria-label="Año">
+      <option value="">Todos los años</option>
+      {% for a in anios %}
+      <option value="{{ a }}" {% if anio == a|string %}selected{% endif %}>{{ a }}</option>
+      {% endfor %}
     </select>
   </div>
 </form>

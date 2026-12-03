@@ -174,10 +174,14 @@ def general():
     texto = (request.args.get("q") or "").strip()[:100]
     tipo = request.args.get("tipo", "todos")
     estado = request.args.get("estado", "todos")
+    anio = request.args.get("anio", "")
     if tipo not in ("todos", *D.DOCUMENTOS) or estado not in ("todos", "activos", "archivados"):
         abort(400)
-    filas = D.buscar_general(g.usuario, texto, tipo, estado)
-    contexto = dict(filas=filas, texto=texto, tipo=tipo, estado=estado, siglas=TIPO_SIGLA)
+    if anio and not (anio.isdigit() and len(anio) == 4):
+        abort(400)
+    filas = D.buscar_general(g.usuario, texto, tipo, estado, anio=anio or None)
+    contexto = dict(filas=filas, texto=texto, tipo=tipo, estado=estado, anio=anio,
+                    anios=D.anios_disponibles(), siglas=TIPO_SIGLA)
     if request.args.get("parcial"):
         return render_template("_documentos_tabla.html", **contexto)
     return render_template("documentos.html", titulo="Documentos", **contexto)

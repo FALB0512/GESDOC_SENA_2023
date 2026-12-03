@@ -288,7 +288,15 @@ def listar(tipo, usuario_id=None, archivado=None):
     return get_db().execute(sql, parametros).fetchall()
 
 
-def buscar_general(usuario, texto="", tipo="todos", estado="todos", limite=500):
+def anios_disponibles():
+    """Años con documentos radicados, del más reciente al más antiguo."""
+    sql = " UNION ".join(
+        f"SELECT substr(numero_radicado, 4, 4) AS anio FROM {cfg['tabla']}" for cfg in DOCUMENTOS.values())
+    filas = get_db().execute(f"SELECT DISTINCT anio FROM ({sql}) ORDER BY anio DESC").fetchall()
+    return [int(f["anio"]) for f in filas]
+
+
+def buscar_general(usuario, texto="", tipo="todos", estado="todos", anio=None, limite=500):
     """Todos los documentos visibles para el usuario, con búsqueda y filtros.
 
     Administrador y auditor ven todo; los demás, lo que radicaron o tienen asignado.
@@ -324,6 +332,9 @@ def buscar_general(usuario, texto="", tipo="todos", estado="todos", limite=500):
     if texto:
         sql += " AND (numero_radicado LIKE :q OR origen LIKE :q OR asunto LIKE :q)"
         parametros["q"] = f"%{texto}%"
+    if anio:
+        sql += " AND numero_radicado LIKE :anio"
+        parametros["anio"] = f"%-{anio}-%"
     sql += " ORDER BY fecha DESC, numero_radicado DESC LIMIT :limite"
     return get_db().execute(sql, parametros).fetchall()
 
