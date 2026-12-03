@@ -27,10 +27,13 @@ CREATE TABLE IF NOT EXISTS usuario (
     activo INTEGER NOT NULL DEFAULT 1
 );
 
--- Contador de radicados por prefijo: 1 = recibido, 2 = enviado, 3 = otros radicados
+-- Contador de radicados por código y año: el consecutivo reinicia cada año.
+-- Códigos: LL = documentos llegados, DE = documentos despachados, OT = otros documentos.
 CREATE TABLE IF NOT EXISTS secuencia_radicado (
-    prefijo TEXT PRIMARY KEY,
-    ultimo_numero INTEGER NOT NULL DEFAULT 0
+    prefijo TEXT NOT NULL,
+    anio INTEGER NOT NULL,
+    ultimo_numero INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (prefijo, anio)
 );
 
 CREATE TABLE IF NOT EXISTS documento_enviado (

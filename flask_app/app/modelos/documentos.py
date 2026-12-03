@@ -11,7 +11,7 @@ NOTIFICADOS = ("recibido", "otros")
 DOCUMENTOS = {
     "recibido": {
         "tabla": "documento_recibido",
-        "prefijo": "1",
+        "prefijo": "LL",
         "dueno": "destinatario_id",
         "campos": (
             "fecha_creacion_documento", "nombre_entidad_persona", "asunto",
@@ -22,7 +22,7 @@ DOCUMENTOS = {
     },
     "enviado": {
         "tabla": "documento_enviado",
-        "prefijo": "2",
+        "prefijo": "DE",
         "dueno": "remitente_id",
         "campos": (
             "dependencia_id", "remitente_id", "asunto", "anexos",
@@ -32,7 +32,7 @@ DOCUMENTOS = {
     },
     "otros": {
         "tabla": "otros_radicados",
-        "prefijo": "3",
+        "prefijo": "OT",
         "dueno": "funcionario_destino_id",
         "campos": (
             "nombre_remitente", "funcionario_destino_id", "radicado_origen",
