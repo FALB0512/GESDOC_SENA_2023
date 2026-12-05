@@ -106,7 +106,7 @@ def gestion_usuarios():
         if not v.errores:
             if objetivo is None:
                 usuarios.crear(usuario, clave, nombre=nombre or "", apellido=apellido or "",
-                               correo=correo or "", perfil=perfil)
+                               correo=correo or "", perfil=perfil, debe_cambiar_clave=1)
                 flash("Usuario creado.", "success")
             else:
                 usuarios.actualizar(editar_id, nombre=nombre or "", apellido=apellido or "",

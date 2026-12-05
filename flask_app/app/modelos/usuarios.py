@@ -18,7 +18,7 @@ def puede_ver_todo(usuario):
     return usuario["perfil"] in (ADMINISTRADOR, AUDITOR)
 
 
-def crear(usuario, clave, nombre="", apellido="", correo="", perfil=RADICADOR):
+def crear(usuario, clave, nombre="", apellido="", correo="", perfil=RADICADOR, debe_cambiar_clave=0):
     usuario = (usuario or "").strip()
     if not usuario:
         raise ValueError("El usuario es obligatorio.")
@@ -28,9 +28,9 @@ def crear(usuario, clave, nombre="", apellido="", correo="", perfil=RADICADOR):
         raise ValueError("El perfil seleccionado no es válido.")
     db = get_db()
     cursor = db.execute(
-        "INSERT INTO usuario (username, password_hash, nombre, apellido, correo, perfil) "
-        "VALUES (?, ?, ?, ?, ?, ?)",
-        (usuario, generate_password_hash(clave), nombre, apellido, correo, perfil),
+        "INSERT INTO usuario (username, password_hash, nombre, apellido, correo, perfil, debe_cambiar_clave) "
+        "VALUES (?, ?, ?, ?, ?, ?, ?)",
+        (usuario, generate_password_hash(clave), nombre, apellido, correo, perfil, debe_cambiar_clave),
     )
     db.commit()
     return cursor.lastrowid
@@ -65,8 +65,8 @@ def actualizar(usuario_id, nombre="", apellido="", correo="", perfil=RADICADOR, 
     db = get_db()
     if clave:
         db.execute(
-            "UPDATE usuario SET nombre = ?, apellido = ?, correo = ?, perfil = ?, password_hash = ? "
-            "WHERE id = ?",
+            "UPDATE usuario SET nombre = ?, apellido = ?, correo = ?, perfil = ?, password_hash = ?, "
+            "debe_cambiar_clave = 1 WHERE id = ?",
             (nombre, apellido, correo, perfil, generate_password_hash(clave), usuario_id),
         )
     else:
@@ -74,6 +74,16 @@ def actualizar(usuario_id, nombre="", apellido="", correo="", perfil=RADICADOR, 
             "UPDATE usuario SET nombre = ?, apellido = ?, correo = ?, perfil = ? WHERE id = ?",
             (nombre, apellido, correo, perfil, usuario_id),
         )
+    db.commit()
+
+
+def cambiar_clave(usuario_id, clave):
+    """El propio usuario define su clave; deja de estar pendiente de cambio."""
+    db = get_db()
+    db.execute(
+        "UPDATE usuario SET password_hash = ?, debe_cambiar_clave = 0 WHERE id = ?",
+        (generate_password_hash(clave), usuario_id),
+    )
     db.commit()
 
 

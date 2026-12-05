@@ -6,8 +6,11 @@ from flask import (abort, current_app, flash, g, redirect, render_template,
 from werkzeug.security import check_password_hash
 
 from . import bp
-from .seguridad import iniciar_sesion, url_segura
+from .seguridad import iniciar_sesion, login_requerido, url_segura
 from ..modelos import usuarios
+from ..validaciones import Validador
+
+ENDPOINTS_SIN_CAMBIO = ("auth.cambiar_clave", "auth.logout", "static")
 
 
 @bp.before_app_request
@@ -42,6 +45,16 @@ def verificar_csrf():
         abort(400)
 
 
+@bp.before_app_request
+def exigir_cambio_clave():
+    if g.usuario is None or not g.usuario["debe_cambiar_clave"]:
+        return None
+    if request.endpoint in ENDPOINTS_SIN_CAMBIO or request.endpoint is None:
+        return None
+    flash("Debe cambiar su contraseña antes de continuar.", "warning")
+    return redirect(url_for("auth.cambiar_clave"))
+
+
 @bp.route("/login", methods=["GET", "POST"])
 def login():
     error = None
@@ -53,6 +66,31 @@ def login():
             return redirect(url_segura(request.args.get("siguiente")))
         error = "Usuario o contraseña incorrectos."
     return render_template("login.html", error=error)
+
+
+@bp.route("/cambiar-clave", methods=["GET", "POST"])
+@login_requerido
+def cambiar_clave():
+    errores, valores = {}, {}
+    if request.method == "POST":
+        actual = request.form.get("clave_actual", "")
+        nueva = request.form.get("clave_nueva", "")
+        confirmar = request.form.get("clave_confirmar", "")
+        v = Validador()
+        if not check_password_hash(g.usuario["password_hash"], actual):
+            v.error("clave_actual", "La contraseña actual no es correcta.")
+        nueva = v.clave("clave_nueva", nueva, g.usuario["username"])
+        if nueva and nueva == actual:
+            v.error("clave_nueva", "La nueva contraseña debe ser distinta de la actual.")
+        if nueva and nueva != confirmar:
+            v.error("clave_confirmar", "Las contraseñas no coinciden.")
+        if not v.errores:
+            usuarios.cambiar_clave(g.usuario["id"], nueva)
+            flash("Contraseña actualizada.", "success")
+            return redirect(url_for("principal.inicio"))
+        errores = v.errores
+    return render_template("cambiar_clave.html", titulo="Cambiar contraseña",
+                           errores=errores, obligatorio=g.usuario["debe_cambiar_clave"])
 
 
 @bp.post("/logout")

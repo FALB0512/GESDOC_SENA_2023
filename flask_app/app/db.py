@@ -27,6 +27,10 @@ def init_db():
     db = get_db()
     with current_app.open_resource("schema.sql") as archivo:
         db.executescript(archivo.read().decode("utf-8"))
+    # Migración: bases creadas antes de agregar debe_cambiar_clave
+    columnas = {fila["name"] for fila in db.execute("PRAGMA table_info(usuario)").fetchall()}
+    if "debe_cambiar_clave" not in columnas:
+        db.execute("ALTER TABLE usuario ADD COLUMN debe_cambiar_clave INTEGER NOT NULL DEFAULT 0")
     db.commit()
 
 

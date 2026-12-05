@@ -24,7 +24,8 @@ CREATE TABLE IF NOT EXISTS usuario (
     correo TEXT NOT NULL DEFAULT '',
     perfil TEXT NOT NULL DEFAULT 'radicador'
         CHECK (perfil IN ('radicador', 'administrador', 'auditor')),
-    activo INTEGER NOT NULL DEFAULT 1
+    activo INTEGER NOT NULL DEFAULT 1,
+    debe_cambiar_clave INTEGER NOT NULL DEFAULT 0
 );
 
 -- Contador de radicados por código y año: el consecutivo reinicia cada año.
