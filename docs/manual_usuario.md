@@ -14,6 +14,10 @@ Sistema de gestión y radicación de documentos. Este manual explica cómo entra
 
 **Cerrar sesión manualmente:** botón **Cerrar sesión** en la parte superior derecha.
 
+**Cambio de contraseña obligatorio:** si el administrador le asignó la contraseña (cuenta nueva o restablecimiento), al ingresar el sistema le pedirá cambiarla antes de usar cualquier módulo. Escriba la contraseña actual, la nueva dos veces y pulse **Guardar contraseña**. La nueva debe tener mínimo 8 caracteres, con letras y números, y ser distinta de la anterior y del usuario.
+
+**Cambiar contraseña en cualquier momento:** botón **Cambiar contraseña** en la parte superior derecha.
+
 ---
 
 ## 2. Perfiles y permisos
@@ -184,8 +188,8 @@ Los catálogos alimentan las listas de los formularios: **Ciudades**, **Dependen
 
 ## 11. Usuarios (solo administrador)
 
-- **Crear:** botón **+ Nuevo usuario**. Indique usuario, perfil, contraseña y, si quiere, nombre, apellido y correo.
-- **Editar:** botón **Editar**. Puede cambiar nombre, apellido, correo y perfil. El nombre de usuario no se puede cambiar. Para cambiar la contraseña, escríbala; si la deja vacía, se conserva la actual.
+- **Crear:** botón **+ Nuevo usuario**. Indique usuario, perfil, contraseña inicial y, si quiere, nombre, apellido y correo. El usuario deberá cambiar esa contraseña al primer ingreso.
+- **Editar:** botón **Editar**. Puede cambiar nombre, apellido, correo y perfil. El nombre de usuario no se puede cambiar. Para restablecer la contraseña, escriba una nueva; si la deja vacía, se conserva la actual. Al restablecerla, el usuario deberá cambiarla al siguiente ingreso.
 - **Activar / Inactivar:** un usuario inactivo no puede ingresar, pero sus documentos y su historial se conservan.
 - **Eliminar:** solo se permite si el usuario **no tiene documentos ni movimientos**. Si los tiene, inactívelo.
 
