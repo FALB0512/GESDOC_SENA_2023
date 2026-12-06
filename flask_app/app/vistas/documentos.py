@@ -2,6 +2,7 @@ from flask import (Blueprint, abort, current_app, flash, g, jsonify, redirect, r
                    request, send_from_directory, session, url_for)
 
 from ..archivos import guardar_pdf, validar_pdf
+from ..paginacion import paginar
 from ..qr import imagen_qr
 from ..validaciones import MAXIMO_ID, ErrorValidacion, Validador
 from ..auth.seguridad import login_requerido, perfil_requerido
@@ -179,8 +180,8 @@ def general():
         abort(400)
     if anio and not (anio.isdigit() and len(anio) == 4):
         abort(400)
-    filas = D.buscar_general(g.usuario, texto, tipo, estado, anio=anio or None)
-    contexto = dict(filas=filas, texto=texto, tipo=tipo, estado=estado, anio=anio,
+    filas, pag = paginar(D.buscar_general(g.usuario, texto, tipo, estado, anio=anio or None))
+    contexto = dict(filas=filas, pag=pag, texto=texto, tipo=tipo, estado=estado, anio=anio,
                     anios=D.anios_disponibles(), siglas=TIPO_SIGLA)
     if request.args.get("parcial"):
         return render_template("_documentos_tabla.html", **contexto)
@@ -213,16 +214,16 @@ def _trazabilidad(tipo, doc, historial, respuesta, llegado):
 @bp.get("/bandeja")
 @login_requerido
 def ver_bandeja():
-    filas = D.bandeja(g.usuario)
-    return render_template("bandeja.html", titulo="Bandeja de entrada", filas=filas,
+    filas, pag = paginar(D.bandeja(g.usuario))
+    return render_template("bandeja.html", titulo="Bandeja de entrada", filas=filas, pag=pag,
                            etiquetas={"recibido": "RE", "otros": "OR"}, subtitulo="pendientes")
 
 
 @bp.get("/mis-radicados")
 @perfil_requerido(usuarios.RADICADOR, usuarios.ADMINISTRADOR)
 def mis_radicados():
-    filas = D.radicados_por(g.usuario)
-    return render_template("bandeja.html", titulo="Mis radicados", filas=filas,
+    filas, pag = paginar(D.radicados_por(g.usuario))
+    return render_template("bandeja.html", titulo="Mis radicados", filas=filas, pag=pag,
                            etiquetas={"recibido": "RE", "otros": "OR"}, subtitulo="radicados por usted")
 
 
@@ -234,8 +235,8 @@ def lista(tipo):
     if tipo == "recibido":
         archivado = request.args.get("archivado") == "1"
     usuario_id = None if usuarios.puede_ver_todo(g.usuario) else g.usuario["id"]
-    filas = D.listar(tipo, usuario_id, archivado=archivado)
-    return render_template("lista.html", titulo=TITULOS[tipo], tipo=tipo, filas=filas,
+    filas, pag = paginar(D.listar(tipo, usuario_id, archivado=archivado))
+    return render_template("lista.html", titulo=TITULOS[tipo], tipo=tipo, filas=filas, pag=pag,
                            columnas=COLUMNAS[tipo], etiquetas=ETIQUETAS, archivado=archivado)
 
 

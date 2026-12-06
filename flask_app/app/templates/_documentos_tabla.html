@@ -1,5 +1,6 @@
+{% from "_paginacion.html" import paginacion %}
 <div class="d-flex justify-content-between align-items-center mb-2 small text-muted">
-  <span>{{ filas|length }} documento(s) encontrado(s){% if filas|length >= 500 %} · se muestran los 500 más recientes{% endif %}</span>
+  <span>{{ pag.total }} documento(s) encontrado(s)</span>
 </div>
 <div class="card shadow-sm">
   <div class="table-responsive">
@@ -49,3 +50,4 @@
     </table>
   </div>
 </div>
+{{ paginacion(pag) }}

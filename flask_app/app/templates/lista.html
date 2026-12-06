@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_paginacion.html" import paginacion %}
 {% block contenido %}
 <div class="d-flex justify-content-between align-items-center mb-3">
   <h1 class="h3 mb-0">{{ titulo }}{% if archivado %} · archivados{% endif %}</h1>
@@ -30,4 +31,5 @@
     </table>
   </div>
 </div>
+{{ paginacion(pag) }}
 {% endblock %}

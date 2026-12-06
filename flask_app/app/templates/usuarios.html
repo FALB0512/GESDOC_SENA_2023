@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_paginacion.html" import paginacion %}
 {% macro selector_perfil(actual, error, id_campo) -%}
 <select class="form-select {{ 'is-invalid' if error }}" id="{{ id_campo }}" name="perfil">
   <option value="radicador" {% if actual == 'radicador' %}selected{% endif %}>Radicador</option>
@@ -54,6 +55,8 @@
     </table>
   </div>
 </div>
+
+{{ paginacion(pag) }}
 
 {% for fila in filas %}
 {% set ed = edicion if (edicion and edicion['id'] == fila['id']) else None %}

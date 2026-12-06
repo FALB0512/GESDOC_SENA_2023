@@ -1,0 +1,14 @@
+{% macro paginacion(pag) %}
+{% if pag.paginas > 1 %}
+<nav aria-label="Paginación" class="d-flex justify-content-between align-items-center flex-wrap gap-2 mt-3">
+  <span class="small text-muted">Mostrando {{ pag.desde }}–{{ pag.hasta }} de {{ pag.total }}</span>
+  <ul class="pagination pagination-sm mb-0">
+    <li class="page-item {{ 'disabled' if not pag.anterior }}"><a class="page-link" href="{{ pag.anterior or '#' }}">Anterior</a></li>
+    {% for numero, url in pag.numeros %}
+    <li class="page-item {{ 'active' if numero == pag.pagina }}"><a class="page-link" href="{{ url }}">{{ numero }}</a></li>
+    {% endfor %}
+    <li class="page-item {{ 'disabled' if not pag.siguiente }}"><a class="page-link" href="{{ pag.siguiente or '#' }}">Siguiente</a></li>
+  </ul>
+</nav>
+{% endif %}
+{% endmacro %}

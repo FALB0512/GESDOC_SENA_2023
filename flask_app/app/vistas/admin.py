@@ -3,6 +3,7 @@ from flask import Blueprint, abort, flash, g, redirect, render_template, request
 from ..archivo import generar_archivo_anual
 from ..auth.seguridad import admin_requerido
 from ..modelos import catalogos, documentos as D, usuarios
+from ..paginacion import paginar
 from ..validaciones import Validador
 
 bp = Blueprint("admin", __name__, url_prefix="/admin")
@@ -51,8 +52,9 @@ def catalogo(tabla):
                 flash("Registro actualizado.", "success")
             return redirect(url_for("admin.catalogo", tabla=tabla))
         errores, valores = v.errores, request.form
+    filas, pag = paginar(catalogos.listar(tabla))
     return render_template("catalogos.html", titulo=TABLAS[tabla], tabla=tabla, menu=TABLAS,
-                           filas=catalogos.listar(tabla), errores=errores, valores=valores,
+                           filas=filas, pag=pag, errores=errores, valores=valores,
                            abrir_modal=bool(errores) and editar_id is None,
                            edicion=_edicion(editar_id, errores, valores))
 
@@ -114,7 +116,8 @@ def gestion_usuarios():
                 flash("Usuario actualizado.", "success")
             return redirect(url_for("admin.gestion_usuarios"))
         errores, valores = v.errores, request.form
-    return render_template("usuarios.html", titulo="Usuarios", filas=usuarios.listar_todos(),
+    filas, pag = paginar(usuarios.listar_todos())
+    return render_template("usuarios.html", titulo="Usuarios", filas=filas, pag=pag,
                            errores=errores, valores=valores, abrir_modal=bool(errores) and editar_id is None,
                            edicion=_edicion(editar_id, errores, valores), yo=g.usuario["id"])
 

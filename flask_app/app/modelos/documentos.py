@@ -296,7 +296,7 @@ def anios_disponibles():
     return [int(f["anio"]) for f in filas]
 
 
-def buscar_general(usuario, texto="", tipo="todos", estado="todos", anio=None, limite=500):
+def buscar_general(usuario, texto="", tipo="todos", estado="todos", anio=None):
     """Todos los documentos visibles para el usuario, con búsqueda y filtros.
 
     Administrador y auditor ven todo; los demás, lo que radicaron o tienen asignado.
@@ -328,14 +328,14 @@ def buscar_general(usuario, texto="", tipo="todos", estado="todos", anio=None, l
     if not partes:
         return []
     sql = "SELECT * FROM (" + " UNION ALL ".join(partes) + ") WHERE 1=1"
-    parametros = {"uid": usuario["id"], "limite": limite}
+    parametros = {"uid": usuario["id"]}
     if texto:
         sql += " AND (numero_radicado LIKE :q OR origen LIKE :q OR asunto LIKE :q)"
         parametros["q"] = f"%{texto}%"
     if anio:
         sql += " AND numero_radicado LIKE :anio"
         parametros["anio"] = f"%-{anio}-%"
-    sql += " ORDER BY fecha DESC, numero_radicado DESC LIMIT :limite"
+    sql += " ORDER BY fecha DESC, numero_radicado DESC"
     return get_db().execute(sql, parametros).fetchall()
 
 
